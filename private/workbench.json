@@ -1,0 +1,567 @@
+{
+  "schemaVersion": "wb.manifest/1",
+  "name": "pm-workbench",
+  "tools": [
+    {
+      "name": "fetch_news",
+      "description": "手动抓取 AI 产品热点资讯（Hacker News + TechCrunch），按关键词与热度返回",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "关键词，默认 AI"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 30
+          },
+          "minPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500
+          }
+        },
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 15000
+      }
+    },
+    {
+      "name": "analyze_requirement",
+      "description": "分析需求描述或会议纪要，抽取目标、角色、功能模块、非目标，返回待用户确认的需求框架",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "generate_prd",
+      "description": "根据已确认的需求框架生成完整 PRD 文档并保存到需求文档表",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "docId": {
+            "type": "string",
+            "description": "存在则更新该文档"
+          },
+          "title": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "string"
+          },
+          "users": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nonGoals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "background": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "risks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rawInput": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "list_docs",
+      "description": "列出需求文档",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "get_doc",
+      "description": "读取单篇需求文档正文",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "save_message",
+      "description": "保存一条会话消息",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "sessionTitle": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "role",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "list_messages",
+      "description": "读取某个会话的全部消息",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "list_sessions",
+      "description": "列出历史会话",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "generate_prototype",
+      "description": "生成可交互的网页原型 HTML 并保存",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "doc",
+              "free"
+            ]
+          },
+          "docId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "light",
+              "pro",
+              "warm"
+            ]
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "list_prototypes",
+      "description": "列出历史原型",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "get_prototype",
+      "description": "读取某个原型及其 HTML",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "fetch_page",
+      "description": "抓取一个公开网页并抽取正文，作为生成交付物料的素材",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "http(s) 链接"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "url"
+        ]
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 15000
+      }
+    },
+    {
+      "name": "generate_materials",
+      "description": "根据素材正文生成用户使用手册 / 功能清单 / 白皮书，可同时生成多份并保存",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "物料标题前缀，缺省从素材推断"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "manual",
+                "features",
+                "whitepaper"
+              ]
+            },
+            "description": "要生成的内容类型，可多选"
+          },
+          "sourceText": {
+            "type": "string",
+            "description": "素材正文"
+          },
+          "sourceType": {
+            "type": "string",
+            "enum": [
+              "url",
+              "file",
+              "doc",
+              "text"
+            ]
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kinds",
+          "sourceText"
+        ]
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "list_materials",
+      "description": "列出已生成的交付物料",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    },
+    {
+      "name": "get_material",
+      "description": "读取单份交付物料正文",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ]
+      },
+      "outputSchema": {
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "_meta": {
+        "wb/visibility": [
+          "ui",
+          "agent"
+        ],
+        "wb/timeoutMs": 10000
+      }
+    }
+  ]
+}
