@@ -166,7 +166,7 @@ window.__SMART_PAGE__ = {
   workbench: {
     callTool: callTool,
     async getContext() {
-      return { caller: { uid: "local-demo", name: "本地演示" }, mode: "local" };
+      return { caller: { uid: "", name: "本地演示" }, mode: "local" };
     },
   },
 };
