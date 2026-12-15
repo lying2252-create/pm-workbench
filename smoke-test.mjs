@@ -45,6 +45,8 @@ const mats = await call("generate_materials", {
   modules: a.draft.scope,
 });
 log("materials:", (mats.items || []).map((m) => m.kind + ":" + (m.markdown || "").length), );
+const mats2 = await call("generate_materials", { sourceText: "", requirement: "给新员工做一份权限配置使用手册，希望讲清楚申请、审批和回收流程，目标用户是研发同事。", sourceType: "text", sourceTypes: ["url", "file"], kinds: ["manual"] });
+log("materials(requirement-only):", { n: (mats2.items || []).length, title: mats2.title, source: mats2.source });
 log("mat list:", (await call("list_materials")).items.map((m) => m.kind + "|" + m.name + "|" + m.createdAt));
 const first = ((await call("list_materials")).items[0] || {}).id;
 log("mat detail:", (((await call("get_material", { id: first })).material) || {}).name || "miss");

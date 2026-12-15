@@ -449,7 +449,7 @@
     },
     {
       "name": "generate_materials",
-      "description": "根据素材正文生成用户使用手册 / 功能清单 / 白皮书，可同时生成多份并保存",
+      "description": "根据链接、文件、需求文档（可多选）及用户统一需求，生成用户使用手册 / 功能清单 / 白皮书，可同时生成多份并保存",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -484,6 +484,23 @@
           },
           "sourceUrl": {
             "type": "string"
+          },
+          "sourceTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "url",
+                "file",
+                "doc",
+                "text"
+              ]
+            },
+            "description": "同时选择的素材来源类型，可多选（链接/文件/需求文档）"
+          },
+          "requirement": {
+            "type": "string",
+            "description": "用户统一填写的要求说明，与素材一起作为生成依据"
           }
         },
         "additionalProperties": false,

@@ -341,7 +341,7 @@ const TITLE_STOP = /^(导致|因为|所以|然后|如果|但是|并且|而且|�
 
 function titleNoun(raw) {
   const squashed = String(raw || "").replace(/(希望|想要|想|打算|需要|要)(做|搭|建|搞|上|新增|上线|开发|实现)?(一个|个)?/g, "");
-  const re = /([\u4e00-\u9fa5]{2,6})(中心|系统|平台|工作台|看板|助手|工具|台账|管理|流程)/g;
+  const re = /([\u4e00-\u9fa5]{2,6})(中心|系统|平台|工作台|看板|助手|工具|台账|管理|流程|手册|指南)/g;
   const cands = [];
   let m;
   while ((m = re.exec(squashed)) !== null) {
@@ -349,7 +349,7 @@ function titleNoun(raw) {
     if (head.length < 2) continue;
     let weight = 1;
     if (/中心|系统|平台|工作台|看板|助手/.test(m[2])) weight = 3;
-    else if (/台账|工具/.test(m[2])) weight = 2;
+    else if (/台账|工具|手册|指南/.test(m[2])) weight = 2;
     cands.push({ text: head + m[2], weight: weight, at: m.index });
   }
   if (!cands.length) return "";
@@ -1485,8 +1485,10 @@ function materialSummary(kind, c) {
 }
 
 export async function generate_materials(input, ctx) {
-  const sourceText = safeText(input && input.sourceText, 9000);
-  if (sourceText.length < 40) return { items: [], error: "素材太短，至少给一段 40 字以上的内容" };
+  const sourceTextRaw = safeText(input && input.sourceText, 9000);
+  const requirement = safeText(input && input.requirement, 2000);
+  const combined = [requirement, sourceTextRaw].filter(Boolean).join("\n\n").trim();
+  if (combined.length < 20) return { items: [], error: "素材与需求合计太短，至少输入 20 字以上" };
   const kindsIn = Array.isArray(input && input.kinds) ? input.kinds : [];
   const kinds = [];
   kindsIn.forEach(function (k) {
@@ -1494,9 +1496,17 @@ export async function generate_materials(input, ctx) {
   });
   if (!kinds.length) return { items: [], error: "至少选择一种物料类型" };
 
-  const c = materialContext(input);
-  const sourceKey = SOURCE_LABELS[safeText(input && input.sourceType, 10)] || "文本";
-  const sourceUrl = safeText(input && input.sourceUrl, 500);
+  const c = materialContext(Object.assign({}, input, { sourceText: combined }));
+  const typeKeys = Array.isArray(input && input.sourceTypes) && input.sourceTypes.length
+    ? input.sourceTypes
+    : (input && input.sourceType ? [input.sourceType] : []);
+  const sourceLabels = [];
+  typeKeys.forEach(function (k) {
+    const label = SOURCE_LABELS[safeText(k, 10)];
+    if (label && sourceLabels.indexOf(label) < 0) sourceLabels.push(label);
+  });
+  const sourceKey = sourceLabels[0] || "文本";
+  const sourceUrl = safeText(input && input.sourceUrl, 1000);
 
   const items = [];
   for (let i = 0; i < kinds.length; i++) {
