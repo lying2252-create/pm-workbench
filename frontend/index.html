@@ -309,19 +309,6 @@
     border-radius:10px;padding:18px 12px;font-size:12px;color:var(--muted);cursor:pointer;background:var(--surface-2);text-align:center;
   }
   .drop-zone:hover{border-color:#c9c5f8;color:var(--brand);background:#fbfbff}
-  .seg.multi{flex-wrap:wrap}
-  .src-list,.doc-pick-list{display:flex;flex-direction:column;gap:5px}
-  .src-list:empty,.doc-pick-list:empty{display:none}
-  .src-item{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:5px 8px;font-size:11.5px;color:var(--ink-2)}
-  .src-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .src-item .meta{color:var(--muted);font-size:10.5px;flex:none}
-  .src-x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
-  .src-x:hover{color:#dc3d43}
-  .doc-pick-list{max-height:148px;overflow:auto}
-  .doc-opt{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:11.8px;cursor:pointer;background:var(--surface)}
-  .doc-opt input{margin:0;accent-color:var(--brand);flex:none}
-  .doc-opt .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .doc-opt .dt{color:var(--muted);font-size:10.5px;flex:none}
   .mat-preview{display:flex;flex-direction:column;min-width:0;background:var(--surface)}
   .mat-tabs{display:flex;gap:4px;overflow:auto;min-width:0;flex:1}
   .mat-tab{
@@ -658,7 +645,7 @@
       <div class="view-head">
         <div class="view-title">
           <h2>交付物料</h2>
-          <p>链接、文件、需求文档可同时选择，再统一写清你的需求，勾选要生成的内容，一键产出可交付的文档</p>
+          <p>输入素材或上传文件，写下你的需求，勾选要生成的内容，一键产出可交付的文档</p>
         </div>
         <div class="head-actions">
           <button class="btn sm ghost" id="btn-toggle-mat-hist">生成记录</button>
@@ -677,42 +664,18 @@
 
         <div class="mat-config">
           <div class="group">
-            <label>素材来源（可多选）</label>
-            <div class="seg multi" id="mat-source-seg">
-              <button data-msrc="url" class="on">链接</button>
-              <button data-msrc="file">文件</button>
-              <button data-msrc="doc">需求文档</button>
-            </div>
-            <div class="hint">链接、文件、需求文档可同时选择；也可以都不选，只在下方写需求。</div>
-          </div>
-
-          <div class="group" id="mat-group-url">
-            <label>公网链接</label>
-            <div class="row-inline">
-              <input class="input" id="mat-url" placeholder="https:// 粘贴文章、公告、竞品页" />
-              <button class="btn sm" id="btn-mat-fetch">读取</button>
-            </div>
-            <div class="src-list" id="mat-url-list"></div>
-            <div class="hint" id="mat-url-hint">可连续添加多条链接，读取后自动汇总到下方素材。</div>
-          </div>
-
-          <div class="group" id="mat-group-file" style="display:none">
-            <label>上传文件（可多选）</label>
-            <label class="drop-zone" for="mat-file">点击选择或拖入文件<br /><span style="font-size:11px">docx / pptx / txt / md / csv，支持一次选多个</span></label>
-            <input type="file" id="mat-file" accept=".txt,.md,.markdown,.csv,.docx,.pptx" multiple style="display:none" />
-            <div class="src-list" id="mat-file-list"></div>
-            <div class="hint" id="mat-file-hint">在浏览器内解析，原文不会上传。</div>
-          </div>
-
-          <div class="group" id="mat-group-doc" style="display:none">
-            <label>选择需求文档（可多选）</label>
-            <div class="doc-pick-list" id="mat-doc-list"></div>
-            <div class="hint" id="mat-doc-hint">直接用已生成的 PRD 作为素材，可勾选多份。</div>
+            <label>公网链接（可选）</label>
+            <input class="input" id="mat-url" placeholder="https:// 粘贴文章、公告、竞品页" />
           </div>
 
           <div class="group">
-            <label>素材正文（自动汇总，可编辑）</label>
-            <textarea class="input" id="mat-text" rows="6" placeholder="所选来源的正文会汇总到这里；也可以直接粘贴会议纪要、产品介绍、竞品分析……"></textarea>
+            <label>素材内容</label>
+            <textarea class="input" id="mat-text" rows="7" placeholder="直接输入或粘贴素材内容，也可以上传文件把正文追加进来……"></textarea>
+            <div class="row-inline" style="margin-top:8px;align-items:center">
+              <label class="btn sm ghost" for="mat-file" style="cursor:pointer;white-space:nowrap;flex:none">上传文件</label>
+              <span class="hint" id="mat-file-hint" style="margin:0;flex:1;min-width:0">docx / pptx / txt / md / csv，可多选</span>
+            </div>
+            <input type="file" id="mat-file" accept=".txt,.md,.markdown,.csv,.docx,.pptx" multiple style="display:none" />
             <div class="hint" id="mat-char">0 字 · 建议 200 字以上，生成内容会更贴合</div>
           </div>
 
@@ -746,7 +709,7 @@
           <div class="group">
             <label>我的需求</label>
             <textarea class="input" id="mat-req" rows="3" placeholder="统一写清你的要求，如：面向新员工，重点讲权限配置；白皮书偏管理层汇报口吻……"></textarea>
-            <div class="hint">和所选素材一起作为生成依据；不选素材、只写需求也能生成。</div>
+            <div class="hint">和素材一起作为生成依据；不写素材、只写需求也能生成。</div>
           </div>
 
           <button class="btn primary" id="btn-gen-material" style="height:38px">生成所选物料</button>
@@ -765,7 +728,7 @@
             <div class="empty" style="padding:52px 10px">
               <div class="badge"><svg viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v5h5"/><path d="M8 13h7M8 17h5"/></svg></div>
               <h3>还没有生成的物料</h3>
-              <p>左侧选择链接、文件或需求文档（可同时选），写下你的需求，这里就会出现完整文档。</p>
+              <p>左侧输入素材或上传文件，写下你的需求，这里就会出现完整文档。</p>
             </div>
           </div>
         </div>
@@ -1676,196 +1639,39 @@
 
   /* ================================ 交付物料 ================================ */
   var M = {
-    sources: { url: true, file: false, doc: false },
     mode: 'multi',
     kinds: ['manual', 'features', 'whitepaper'],
-    urls: [],
     files: [],
-    docIds: [],
-    docCache: {},
-    manualTail: '',
     items: [],
     active: 0,
     list: [],
-    docsReady: false,
     busy: false
   };
   var KIND_LABEL = { manual: '用户使用手册', features: '功能清单', whitepaper: '白皮书' };
   var MAT_MIN_CHARS = 20;
 
   function matCharSync() {
-    var n = $('#mat-text').value.length;
+    var n = $('#mat-text').value.trim().length;
     var r = (($('#mat-req') && $('#mat-req').value) || '').trim().length;
     $('#mat-char').textContent = n + ' 字' + (r ? ' · 需求 ' + r + ' 字' : '') + ' · ' + (n + r < 200 ? '建议素材+需求 200 字以上，生成内容会更贴合' : '内容够用了，可以直接生成');
   }
-  $('#mat-text').addEventListener('input', function () {
-    var auto = matAutoText();
-    var v = this.value;
-    if (auto && v.indexOf(auto) === 0) M.manualTail = v.slice(auto.length).replace(/^\s+/, '');
-    else M.manualTail = v;
-    matCharSync();
-  });
+  $('#mat-text').addEventListener('input', matCharSync);
   $('#mat-req').addEventListener('input', matCharSync);
-
-  function matAutoText() {
-    var parts = [];
-    M.urls.forEach(function (it) {
-      parts.push('【链接】' + (it.title || it.url) + '\n' + it.url + '\n' + it.text);
-    });
-    M.files.forEach(function (it) {
-      parts.push('【文件】' + it.name + '\n' + it.text);
-    });
-    M.docIds.forEach(function (id) {
-      var d = M.docCache[id];
-      if (d) parts.push('【需求文档】' + d.title + '\n' + d.text);
-    });
-    return parts.join('\n\n');
-  }
-
-  function matSyncText() {
-    var auto = matAutoText();
-    var extra = String(M.manualTail || '').trim();
-    $('#mat-text').value = auto + (extra ? (auto ? '\n\n' : '') + extra : '');
-    matCharSync();
-  }
-
-  function matId(prefix) {
-    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  }
-
-  function renderMatUrlList() {
-    var box = $('#mat-url-list');
-    if (!box) return;
-    box.textContent = '';
-    M.urls.forEach(function (it) {
-      var del = h('button', { class: 'src-x', title: '移除', text: '×', type: 'button' });
-      del.addEventListener('click', function () {
-        M.urls = M.urls.filter(function (x) { return x.id !== it.id; });
-        renderMatUrlList();
-        matSyncText();
-      });
-      box.appendChild(h('div', { class: 'src-item' }, [
-        h('span', { class: 'nm', text: it.title || it.url }),
-        h('span', { class: 'meta', text: (it.chars || it.text.length) + ' 字' }),
-        del
-      ]));
-    });
-  }
-
-  function renderMatFileList() {
-    var box = $('#mat-file-list');
-    if (!box) return;
-    box.textContent = '';
-    M.files.forEach(function (it) {
-      var del = h('button', { class: 'src-x', title: '移除', text: '×', type: 'button' });
-      del.addEventListener('click', function () {
-        M.files = M.files.filter(function (x) { return x.id !== it.id; });
-        renderMatFileList();
-        matSyncText();
-      });
-      box.appendChild(h('div', { class: 'src-item' }, [
-        h('span', { class: 'nm', text: it.name }),
-        h('span', { class: 'meta', text: (it.chars || it.text.length) + ' 字' }),
-        del
-      ]));
-    });
-  }
-
-  function renderMatDocs() {
-    var box = $('#mat-doc-list');
-    if (!box) return;
-    box.textContent = '';
-    if (!S.docs.length) {
-      box.appendChild(h('div', { class: 'hint', style: 'padding:2px 0', text: '暂无需求文档，先到「需求文档」模块生成一份 PRD。' }));
-      return;
-    }
-    S.docs.forEach(function (d) {
-      var cb = h('input', { type: 'checkbox' });
-      cb.checked = M.docIds.indexOf(d.id) >= 0;
-      cb.addEventListener('change', async function () {
-        if (this.checked) {
-          try {
-            if (!M.docCache[d.id]) {
-              var r = await call('get_doc', { id: d.id });
-              if (!r.doc) throw new Error('文档不存在');
-              M.docCache[d.id] = { title: r.doc.title, text: r.doc.markdown || '' };
-            }
-            if (M.docIds.indexOf(d.id) < 0) M.docIds.push(d.id);
-            if (!$('#mat-title').value.trim()) $('#mat-title').value = d.title;
-          } catch (e) {
-            this.checked = false;
-            toast(e.message || '读取需求文档失败', true);
-          }
-        } else {
-          M.docIds = M.docIds.filter(function (x) { return x !== d.id; });
-        }
-        matSyncText();
-      });
-      box.appendChild(h('label', { class: 'doc-opt' }, [
-        cb,
-        h('span', { class: 'nm', text: d.title }),
-        h('span', { class: 'dt', text: d.updatedAt || '' })
-      ]));
-    });
-  }
-
-  function matSourceSync() {
-    $('#mat-group-url').style.display = M.sources.url ? 'flex' : 'none';
-    $('#mat-group-file').style.display = M.sources.file ? 'flex' : 'none';
-    $('#mat-group-doc').style.display = M.sources.doc ? 'flex' : 'none';
-    if (M.sources.doc) renderMatDocs();
-  }
-  $('#mat-source-seg').addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    var k = b.getAttribute('data-msrc');
-    M.sources[k] = !M.sources[k];
-    b.classList.toggle('on', !!M.sources[k]);
-    matSourceSync();
-  });
-
-  async function addMatUrl() {
-    var input = $('#mat-url');
-    var url = input.value.trim();
-    if (!/^https?:/i.test(url)) { toast('先粘贴一个 http(s) 链接'); return; }
-    var btn = $('#btn-mat-fetch');
-    btn.disabled = true;
-    btn.textContent = '读取中';
-    $('#mat-url-hint').textContent = '正在抓取正文…';
-    try {
-      var r = await call('fetch_page', { url: url });
-      if (r.ok === false) throw new Error(r.error || '读取失败');
-      M.urls.push({ id: matId('u'), url: url, title: r.title || url, text: r.text || '', chars: r.chars || (r.text || '').length });
-      input.value = '';
-      renderMatUrlList();
-      if (!$('#mat-title').value.trim()) $('#mat-title').value = r.title || '';
-      matSyncText();
-      $('#mat-url-hint').textContent = '已添加「' + (r.title || url) + '」' + (r.chars ? '（' + r.chars + ' 字）' : '') + '，可继续添加下一条。';
-      toast('链接正文已加入素材');
-    } catch (e) {
-      $('#mat-url-hint').textContent = '没读到正文。可以换公开链接，或直接把正文粘贴到下方。';
-      toast(e.message || '读取失败', true);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '读取';
-    }
-  }
-  $('#btn-mat-fetch').addEventListener('click', addMatUrl);
-  $('#mat-url').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); addMatUrl(); }
-  });
 
   $('#mat-file').addEventListener('change', async function () {
     var fs = Array.prototype.slice.call(this.files || []);
     if (!fs.length) return;
     var hint = $('#mat-file-hint');
+    var box = $('#mat-text');
     var ok = 0;
     for (var i = 0; i < fs.length; i++) {
       var f = fs[i];
       hint.textContent = '正在解析「' + f.name + '」（' + (i + 1) + '/' + fs.length + '）…';
       try {
         var text = await readAnyFile(f);
-        M.files.push({ id: matId('f'), name: f.name, text: text.slice(0, 8000), chars: text.length });
+        var part = '【文件】' + f.name + '\n' + text.slice(0, 8000);
+        box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n\n' : '') + part;
+        M.files.push(f.name);
         if (!$('#mat-title').value.trim()) $('#mat-title').value = f.name.replace(/\.[a-z0-9]+$/i, '');
         ok++;
       } catch (e) {
@@ -1873,10 +1679,9 @@
       }
     }
     this.value = '';
-    renderMatFileList();
-    matSyncText();
-    hint.textContent = ok ? '已解析 ' + ok + ' 个文件，可继续添加。' : '解析失败，请换文件或直接粘贴正文。';
-    if (ok) toast('已加入 ' + ok + ' 个文件作为素材');
+    matCharSync();
+    hint.textContent = ok ? '已追加 ' + ok + ' 个文件的正文，可继续上传或直接编辑。' : '解析失败，请换文件或直接粘贴正文。';
+    if (ok) toast('已上传 ' + ok + ' 个文件');
   });
 
   function matModeSync() {
@@ -1929,7 +1734,7 @@
     if (!it) {
       body.appendChild(h('div', { class: 'empty', style: 'padding:52px 10px' }, [
         h('h3', { text: '还没有生成的物料' }),
-        h('p', { text: '左侧选择链接、文件或需求文档（可同时选），写下你的需求，这里就会出现完整文档。' })
+        h('p', { text: '左侧输入素材或上传文件，写下你的需求，这里就会出现完整文档。' })
       ]));
       return;
     }
@@ -1948,10 +1753,10 @@
     var req = $('#mat-req').value.trim();
     if ((text + req).length < MAT_MIN_CHARS) { toast('素材和需求合计至少 ' + MAT_MIN_CHARS + ' 字'); return; }
     if (!M.kinds.length) { toast('至少选一种要生成的内容'); return; }
+    var url = $('#mat-url').value.trim();
     var types = [];
-    if (M.urls.length) types.push('url');
+    if (url) types.push('url');
     if (M.files.length) types.push('file');
-    if (M.docIds.length) types.push('doc');
     if (!types.length) types.push('text');
     var btn = $('#btn-gen-material');
     M.busy = true;
@@ -1965,7 +1770,7 @@
         requirement: req,
         sourceType: types[0],
         sourceTypes: types,
-        sourceUrl: M.urls.map(function (u) { return u.url; }).join(' ')
+        sourceUrl: url
       };
       var r = await call('generate_materials', payload);
       if (r.error) throw new Error(r.error);
