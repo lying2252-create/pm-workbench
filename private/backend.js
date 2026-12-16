@@ -319,7 +319,11 @@ function extractModules(clauses) {
   const stopSeg = /可查|可看|可视|可编辑|可用|能看|要用|最好|也要|还要|目标用户|用户是|用户为|版本|需求|背景|不做|非目标|范围|人工|自动|汇总|周报/;
   clauses.forEach(function (s) {
     const head = s.match(/^([\u4e00-\u9fa5A-Za-z][^，,。；;：:]{1,14})[：:]/);
-    if (head && (RE.func.test(s) || /、/.test(s)) && !/纪要|会议|记录|备忘|日期|时间|背景|目标|用户|痛点|问题|现状|范围|风险|版本|非目标|不做|约束|说明/.test(head[1])) found.push(cleanModuleName(head[1]));
+    if (head && (RE.func.test(s) || /、/.test(s)) && !/纪要|会议|记录|备忘|日期|时间|背景|目标|用户|痛点|问题|现状|范围|风险|版本|非目标|不做|约束|说明/.test(head[1])) {
+      found.push(cleanModuleName(head[1]));
+      // 冒号前已是模块名，冒号后的内容是功能描述，不再拆词
+      return;
+    }
     const lp = s.match(listPattern);
     if (lp) {
       lp[1].split(/[、,，]/).forEach(function (seg) {
@@ -331,7 +335,7 @@ function extractModules(clauses) {
     pattern.lastIndex = 0;
     while ((m = pattern.exec(s)) !== null) {
       const name = cleanModuleName(m[1]);
-      if (name.length >= 2 && !stopSeg.test(name)) found.push(name);
+      if (name.length >= 2 && !stopSeg.test(name) && !/^(按|通过|根据|从|在|对|为|于|每)/.test(name) && !/(筛选|搜索|查询|导出|导入|下载|上传|编辑|删除|查看|展示)$/.test(name)) found.push(name);
     }
     const bullet = s.match(/^([\u4e00-\u9fa5A-Za-z]{2,10})(?:页|模块|管理|列表|看板)$/);
     if (bullet) found.push(cleanModuleName(bullet[0]));
@@ -1355,10 +1359,14 @@ function extraModulePoints(mod, text) {
   if (!m) return [];
   const seen = {};
   const out = [];
-  m[1].split(/[、，,]/).forEach(function (seg) {
-    const v = cleanModuleName(String(seg || "").trim().replace(/^(支持|包括|包含|覆盖|主要有|含|具备)/, ""));
+  const body = m[1].replace(/按[^，,。；;]{1,20}?(筛选|查询|搜索|排序|统计)/g, "多条件$1");
+  body.split(/[、，,]/).forEach(function (seg) {
+    const rawSeg = String(seg || "").trim();
+    if (/^(按|以|对|通过|根据|在|每|针对)/.test(rawSeg)) return;
+    if (/的/.test(rawSeg) && rawSeg.length > 6) return;
+    const v = cleanModuleName(rawSeg.replace(/^(支持|包括|包含|覆盖|主要有|含|具备)/, ""));
     if (v.length < 2 || v.length > 10 || v.indexOf("：") >= 0) return;
-    if (seen[v] || /^(支持|可以|能够|需要|实现|提供)$/.test(v)) return;
+    if (seen[v] || /^(支持|可以|能够|需要|实现|提供|质量|服务|交付|原因|时间|结果|评分|结论)$/.test(v)) return;
     seen[v] = 1;
     out.push([v, "支持在「" + mod + "」中完成" + v + "，操作结果即时反馈并留存记录。"]);
   });
@@ -1750,11 +1758,44 @@ export async function generate_materials(input, ctx) {
     } catch (e) { /* 读取失败的原型跳过 */ }
   }
 
-  const combined = [requirement, sourceTextRaw, docParts.join("\n\n"), protoParts.join("\n\n")]
+  const warnings = [];
+  const sourceUrl = safeText(input && input.sourceUrl, 1000);
+  let urlText = "";
+  let urlTitle = "";
+  if (sourceUrl) {
+    if (!/^https?:\/\//i.test(sourceUrl)) {
+      warnings.push("链接需以 http:// 或 https:// 开头，已忽略该链接");
+    } else {
+      try {
+        const res = await ctx.http.request({
+          method: "GET",
+          url: sourceUrl,
+          headers: { accept: "text/html,application/xhtml+xml", "user-agent": UA },
+        });
+        if (res && res.status === 200) {
+          const html = String(res.body || "");
+          const tm = html.match(/<title[^>]*>([\s\S]{0,200}?)<\/title>/i) || html.match(/property=["']og:title["'][^>]*content=["']([^"']{0,200})["']/i);
+          urlTitle = tm ? decodeEntities(tm[1].replace(/\s+/g, " ").trim()) : "";
+          const t = htmlToText(html);
+          if (t.length >= 80) urlText = t.slice(0, 4000);
+          else warnings.push("链接页面正文抓取不到（可能是动态渲染或需要登录），可把正文复制粘贴到素材内容里");
+        } else {
+          warnings.push("链接返回 " + ((res && res.status) || "异常") + "，未能读取页面内容");
+        }
+      } catch (e) {
+        warnings.push("链接打开失败：" + safeText(e && e.message, 80) + "，可把正文复制粘贴到素材内容里");
+      }
+    }
+  }
+  const urlParts = urlText ? ["【参考链接】" + (urlTitle || sourceUrl) + "\n" + urlText] : [];
+
+  const combined = [requirement, sourceTextRaw, urlParts.join("\n\n"), docParts.join("\n\n"), protoParts.join("\n\n")]
     .filter(Boolean)
     .join("\n\n")
     .trim();
-  if (combined.length < 20) return { items: [], error: "素材与需求合计太短，至少输入 20 字以上" };
+  if (combined.length < 20) {
+    return { items: [], error: "素材与需求合计太短，至少输入 20 字以上" + (warnings.length ? "；" + warnings[0] : "") };
+  }
   const kindsIn = Array.isArray(input && input.kinds) ? input.kinds : [];
   const kinds = [];
   kindsIn.forEach(function (k) {
@@ -1762,7 +1803,7 @@ export async function generate_materials(input, ctx) {
   });
   if (!kinds.length) return { items: [], error: "至少选择一种物料类型" };
 
-  let baseTitle = docFirstTitle || protoFirstTitle || "";
+  let baseTitle = docFirstTitle || protoFirstTitle || urlTitle || "";
   if (!baseTitle && sourceTextRaw.trim().length >= 12) baseTitle = guessTitle(sourceTextRaw, splitClauses(sourceTextRaw));
   if (!baseTitle) baseTitle = guessTitle(combined, splitClauses(combined));
   const ctxInput = Object.assign({}, input, { sourceText: combined, hintModules: hintModules });
@@ -1779,7 +1820,6 @@ export async function generate_materials(input, ctx) {
   if (docIds.length && sourceLabels.indexOf("需求文档") < 0) sourceLabels.push("需求文档");
   if (protoIds.length && !sourceLabels.length) sourceLabels.push("文本");
   const sourceKey = sourceLabels[0] || "文本";
-  const sourceUrl = safeText(input && input.sourceUrl, 1000);
 
   const folderId = safeText(input && input.folderId, 40) || docIds[0] || "";
   const linkMeta = {};
@@ -1821,7 +1861,7 @@ export async function generate_materials(input, ctx) {
       protoIds: protoIds.slice(),
     });
   }
-  return { items: items, title: c.title, source: sourceKey, folderId: folderId };
+  return { items: items, title: c.title, source: sourceKey, folderId: folderId, warnings: warnings, urlChars: urlText.length };
 }
 
 export async function list_materials(input, ctx) {

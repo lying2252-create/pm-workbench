@@ -797,6 +797,7 @@
             <span class="space"></span>
             <button class="btn sm ghost" id="btn-mat-copy">复制</button>
             <button class="btn sm ghost" id="btn-mat-download">下载 MD</button>
+            <button class="btn sm primary" id="btn-mat-word">下载 Word</button>
           </div>
           <div class="mat-meta" id="mat-meta"></div>
           <div class="md-body" id="mat-preview-body">
@@ -1491,6 +1492,239 @@
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   }
+
+  /* --------- 下载 Word（.docx）：纯前端生成，不依赖第三方库 --------- */
+  function docxXmlEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function docxRun(text, opt) {
+    opt = opt || {};
+    var rPr = '';
+    if (opt.bold) rPr += '<w:b/><w:bCs/>';
+    if (opt.code) rPr += '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:eastAsia="宋体"/><w:shd w:val="clear" w:color="auto" w:fill="F2F3F5"/>';
+    if (opt.color) rPr += '<w:color w:val="' + opt.color + '"/>';
+    if (rPr) rPr = '<w:rPr>' + rPr + '</w:rPr>';
+    return '<w:r>' + rPr + '<w:t xml:space="preserve">' + docxXmlEsc(text) + '</w:t></w:r>';
+  }
+  function docxInline(text, base) {
+    base = base || {};
+    var out = '';
+    String(text == null ? '' : text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).forEach(function (p) {
+      if (!p) return;
+      if (/^\*\*[^*]+\*\*$/.test(p)) out += docxRun(p.slice(2, -2), Object.assign({}, base, { bold: true }));
+      else if (/^`[^`]+`$/.test(p)) out += docxRun(p.slice(1, -1), Object.assign({}, base, { code: true }));
+      else out += docxRun(p, base);
+    });
+    return out;
+  }
+  function docxPara(text, opt) {
+    opt = opt || {};
+    var pPr = '';
+    if (opt.style) pPr += '<w:pStyle w:val="' + opt.style + '"/>';
+    if (opt.align) pPr += '<w:jc w:val="' + opt.align + '"/>';
+    if (opt.indent) pPr += '<w:ind w:left="' + opt.indent + '"/>';
+    if (opt.border) pPr += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="D0D5DD"/></w:pBdr>';
+    if (opt.spacing) pPr += opt.spacing;
+    if (pPr) pPr = '<w:pPr>' + pPr + '</w:pPr>';
+    return '<w:p>' + pPr + docxInline(text, opt.inline) + '</w:p>';
+  }
+  function docxTable(head, rows) {
+    var cols = Math.max(1, head.length);
+    var total = 9026;
+    var w = Math.floor(total / cols);
+    var borders = '<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="D0D5DD"/><w:left w:val="single" w:sz="4" w:space="0" w:color="D0D5DD"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="D0D5DD"/><w:right w:val="single" w:sz="4" w:space="0" w:color="D0D5DD"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="D0D5DD"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="D0D5DD"/></w:tblBorders>';
+    var out = '<w:tbl><w:tblPr><w:tblW w:w="' + total + '" w:type="dxa"/>' + borders + '<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>';
+    for (var g = 0; g < cols; g++) out += '<w:gridCol w:w="' + w + '"/>';
+    out += '</w:tblGrid>';
+    function rowXml(cells, isHead) {
+      var s = '<w:tr>';
+      if (isHead) s += '<w:trPr><w:tblHeader/></w:trPr>';
+      for (var c = 0; c < cols; c++) {
+        var val = cells[c] == null ? '' : String(cells[c]);
+        s += '<w:tc><w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' + (isHead ? '<w:shd w:val="clear" w:color="auto" w:fill="F2F4F7"/>' : '') + '<w:vAlign w:val="center"/></w:tcPr>' +
+          docxPara(val, { spacing: '<w:spacing w:before="40" w:after="40" w:line="280" w:lineRule="auto"/>', inline: isHead ? { bold: true } : {} }) + '</w:tc>';
+      }
+      return s + '</w:tr>';
+    }
+    out += rowXml(head, true);
+    (rows || []).forEach(function (r) { out += rowXml(r, false); });
+    return out + '</w:tbl><w:p><w:pPr><w:spacing w:after="60"/></w:pPr></w:p>';
+  }
+  function mdToDocxXml(md) {
+    var lines = String(md || '').replace(/\r/g, '').split('\n');
+    var body = '';
+    var i = 0;
+    var tight = '<w:spacing w:after="60" w:line="320" w:lineRule="auto"/>';
+    while (i < lines.length) {
+      var line = lines[i];
+      if (!line.trim()) { i++; continue; }
+      var hm = line.match(/^(#{1,6})\s+(.*)$/);
+      if (hm) {
+        var lv = Math.min(4, hm[1].length);
+        body += docxPara(hm[2].replace(/\*\*/g, '').replace(/`/g, ''), { style: 'Heading' + lv, align: lv === 1 ? 'center' : '' });
+        i++;
+        continue;
+      }
+      if (/^\s*\|/.test(line) && lines[i + 1] && /^\s*\|[\s:|-]+\|?\s*$/.test(lines[i + 1])) {
+        var head = splitRow(line);
+        i += 2;
+        var rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(splitRow(lines[i])); i++; }
+        body += docxTable(head, rows);
+        continue;
+      }
+      if (/^\s*---+\s*$/.test(line)) { body += docxPara('', { border: true }); i++; continue; }
+      if (/^\s*```/.test(line)) {
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) { body += docxPara(lines[i], { indent: 240, inline: { code: true } }); i++; }
+        i++;
+        continue;
+      }
+      if (/^\s*[-*]\s+/.test(line)) {
+        while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+          var item = lines[i].replace(/^\s*[-*]\s+/, '');
+          var chk = item.match(/^\[([ x])\]\s*(.*)$/);
+          var prefix = chk ? (chk[1] === 'x' ? '☑ ' : '☐ ') : '• ';
+          body += docxPara(prefix + (chk ? chk[2] : item), { indent: 360, spacing: tight });
+          i++;
+        }
+        continue;
+      }
+      if (/^\s*\d+\.\s+/.test(line)) {
+        while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+          body += docxPara(lines[i].trim(), { indent: 360, spacing: tight });
+          i++;
+        }
+        continue;
+      }
+      if (/^>\s?/.test(line)) {
+        body += docxPara(line.replace(/^>\s?/, ''), { indent: 360, inline: { color: '475467' } });
+        i++;
+        continue;
+      }
+      body += docxPara(line);
+      i++;
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+      body +
+      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="851" w:footer="992" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  }
+  var DOCX_CONTENT_TYPES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>';
+  var DOCX_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+  var DOCX_DOC_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+  function docxHeadingStyle(id, name, lvl, sz, before, after) {
+    return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>' +
+      '<w:pPr><w:keepNext/><w:spacing w:before="' + before + '" w:after="' + after + '"/><w:outlineLvl w:val="' + lvl + '"/></w:pPr>' +
+      '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="微软雅黑" w:cs="Calibri"/><w:b/><w:bCs/><w:color w:val="111827"/><w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/></w:rPr></w:style>';
+  }
+  var DOCX_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>' +
+    '<w:pPr><w:spacing w:after="120" w:line="340" w:lineRule="auto"/></w:pPr>' +
+    '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="宋体" w:cs="Calibri"/><w:color w:val="1F2937"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>' +
+    docxHeadingStyle('Heading1', 'heading 1', 0, 36, 240, 200) +
+    docxHeadingStyle('Heading2', 'heading 2', 1, 28, 280, 140) +
+    docxHeadingStyle('Heading3', 'heading 3', 2, 24, 220, 100) +
+    docxHeadingStyle('Heading4', 'heading 4', 3, 22, 180, 80) +
+    '</w:styles>';
+  function docxCrc32(u8) {
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) {
+      crc ^= u8[i];
+      for (var k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function docxZipStore(entries) {
+    var enc = new TextEncoder();
+    var chunks = [];
+    var central = [];
+    var offset = 0;
+    var now = new Date();
+    var dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+    var dosDate = (((now.getFullYear() - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    entries.forEach(function (e) {
+      var nameBytes = enc.encode(e.name);
+      var data = enc.encode(e.data);
+      var crc = docxCrc32(data);
+      var loc = new Uint8Array(30 + nameBytes.length);
+      var dv = new DataView(loc.buffer);
+      dv.setUint32(0, 0x04034b50, true);
+      dv.setUint16(4, 20, true);
+      dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true);
+      dv.setUint16(10, dosTime, true);
+      dv.setUint16(12, dosDate, true);
+      dv.setUint32(14, crc, true);
+      dv.setUint32(18, data.length, true);
+      dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBytes.length, true);
+      dv.setUint16(28, 0, true);
+      loc.set(nameBytes, 30);
+      chunks.push(loc, data);
+      var cen = new Uint8Array(46 + nameBytes.length);
+      var cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cen.set(nameBytes, 46);
+      central.push(cen);
+      offset += loc.length + data.length;
+    });
+    var centralSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var end = new Uint8Array(22);
+    var ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+    return new Blob(chunks.concat(central).concat([end]), { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  function buildDocxBlob(md) {
+    return docxZipStore([
+      { name: '[Content_Types].xml', data: DOCX_CONTENT_TYPES },
+      { name: '_rels/.rels', data: DOCX_RELS },
+      { name: 'word/document.xml', data: mdToDocxXml(md) },
+      { name: 'word/styles.xml', data: DOCX_STYLES },
+      { name: 'word/_rels/document.xml.rels', data: DOCX_DOC_RELS }
+    ]);
+  }
+  window.__pmBuildDocx = buildDocxBlob;
+  window.__pmDocxFromCurrent = function () {
+    var it = M.items[M.active];
+    return it && it.markdown ? buildDocxBlob(it.markdown) : null;
+  };
   // 回复下方的操作条：只保留「分享」和「生成原型」，不点赞不点踩
   function attachDocActions(row, doc) {
     if (!row) return;
@@ -2158,10 +2392,11 @@
     var req = $('#mat-req').value.trim();
     var docIds = M.docs.map(function (d) { return d.id; });
     var protoIds = M.protos.map(function (pt) { return pt.id; });
-    var effective = text.length + req.length + docIds.length * 400 + protoIds.length * 200;
-    if (effective < MAT_MIN_CHARS) { toast('素材、需求或所选文档内容太少，至少 ' + MAT_MIN_CHARS + ' 字/项'); return; }
-    if (!M.kinds.length) { toast('至少选一种要生成的内容'); return; }
     var url = $('#mat-url').value.trim();
+    if (url && !/^https?:\/\//i.test(url)) { toast('链接需以 http:// 或 https:// 开头', true); return; }
+    var effective = text.length + req.length + docIds.length * 400 + protoIds.length * 200 + (url.length >= 8 ? 600 : 0);
+    if (effective < MAT_MIN_CHARS) { toast('素材、需求、链接或所选文档内容太少，至少 ' + MAT_MIN_CHARS + ' 字/项'); return; }
+    if (!M.kinds.length) { toast('至少选一种要生成的内容'); return; }
     var types = [];
     if (url) types.push('url');
     if (M.files.length) types.push('file');
@@ -2172,7 +2407,7 @@
     var btn = $('#btn-gen-material');
     M.busy = true;
     btn.disabled = true;
-    btn.textContent = '生成中…';
+    btn.textContent = url ? '抓取链接并生成中…' : '生成中…';
     try {
       var payload = {
         title: $('#mat-title').value.trim(),
@@ -2193,7 +2428,8 @@
       renderMatTabs();
       showMatItem();
       refreshMaterials();
-      toast('已生成 ' + M.items.length + ' 份物料');
+      if (r.warnings && r.warnings.length) toast('已生成 ' + M.items.length + ' 份物料；' + r.warnings[0], true);
+      else toast('已生成 ' + M.items.length + ' 份物料');
     } catch (e) {
       toast(e.message || '生成失败', true);
     } finally {
@@ -2256,6 +2492,23 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  });
+  $('#btn-mat-word').addEventListener('click', function () {
+    var it = M.items[M.active];
+    if (!it || !it.markdown) { toast('还没有可下载的内容'); return; }
+    try {
+      var blob = buildDocxBlob(it.markdown);
+      var fname = String(it.name || it.label || '物料').replace(/[\\/:*?"<>|]/g, '_') + '.docx';
+      var url = URL.createObjectURL(blob);
+      var a = h('a', { href: url, download: fname });
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 8000);
+      toast('已开始下载 Word 文档');
+    } catch (e) {
+      toast('生成 Word 失败：' + (e.message || '未知错误'), true);
+    }
   });
 
   $('#btn-toggle-versions').addEventListener('click', function () {
