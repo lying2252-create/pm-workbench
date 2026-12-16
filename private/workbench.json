@@ -301,12 +301,16 @@
     },
     {
       "name": "generate_prototype",
-      "description": "生成可交互的网页原型 HTML 并保存",
+      "description": "生成可交互的网页原型 HTML 并保存，支持手动填写版本号",
       "inputSchema": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "手动指定的版本号，如 v1.0.0（可省略，省略时自动按 v1、v2… 累加）"
           },
           "source": {
             "type": "string",

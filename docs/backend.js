@@ -283,7 +283,9 @@ function cleanModuleName(s) {
     .replace(/^(关于|针对|有关|希望|需要|现在|目前)/, "")
     .replace(/^(做|搭建|建立|搞|上|加|新增|增加|实现|提供|优化|改造|升级)/, "")
     .replace(/^(一个|个)/, "")
+    .replace(/^(包括|包含|主要有|主要是|分为|如下)/, "")
     .replace(/(的)?(功能|能力|模块|页面|部分|需求|内容|相关)$/g, "")
+    .replace(/(五个|四个|三个|两个|若干个|等)$/g, "")
     .replace(/[“”"'《》()（）]/g, "")
     .trim()
     .slice(0, 12);
@@ -314,15 +316,15 @@ function extractModules(clauses) {
   const found = [];
   const pattern = /(?:支持|新增|增加|实现|提供|可以|能够|需要|希望)([^，,。；;：:\s、]{2,12})/g;
   const listPattern = /(?:支持|包括|覆盖|包含|具备)([^。；;]+)/;
-  const stopSeg = /可查|可看|可视|可编辑|可用|能看|要用|最好|也要|还要/;
+  const stopSeg = /可查|可看|可视|可编辑|可用|能看|要用|最好|也要|还要|目标用户|用户是|用户为|版本|需求|背景|不做|非目标|范围|人工|自动|汇总|周报/;
   clauses.forEach(function (s) {
-    const head = s.match(/^(.{2,14})[：:]/);
-    if (head && RE.func.test(s) && !/纪要|会议|记录|备忘|日期|时间|背景|目标/.test(head[1])) found.push(cleanModuleName(head[1]));
+    const head = s.match(/^([\u4e00-\u9fa5A-Za-z][^，,。；;：:]{1,14})[：:]/);
+    if (head && (RE.func.test(s) || /、/.test(s)) && !/纪要|会议|记录|备忘|日期|时间|背景|目标|用户|痛点|问题|现状|范围|风险|版本|非目标|不做|约束|说明/.test(head[1])) found.push(cleanModuleName(head[1]));
     const lp = s.match(listPattern);
     if (lp) {
       lp[1].split(/[、,，]/).forEach(function (seg) {
         const t = seg.trim().replace(/[。；;]/g, "");
-        if (t.length >= 2 && t.length <= 10 && !stopSeg.test(t)) found.push(cleanModuleName(t));
+        if (t.length >= 2 && t.length <= 10 && !stopSeg.test(t) && !/^[vV]?\d/.test(t)) found.push(cleanModuleName(t));
       });
     }
     let m;
@@ -361,7 +363,8 @@ function guessTitle(text, clauses) {
   const raw = String(text || "");
   const firstLine = raw.split("\n").map(function (s) { return s.trim(); }).filter(Boolean)[0] || "";
   const isNotes = /纪要|会议|记录|备忘|notes?/i.test(firstLine);
-  if (!isNotes && firstLine.length >= 4 && firstLine.length <= 24 && !/[，,。；;：:]/.test(firstLine)) {
+  const isInstruction = /^(按|根据|依据|请|帮我|麻烦|生成|输出|编写|写一份|写个|出一份|整理成)/.test(firstLine) || /生成(物料|手册|清单|白皮书)|输出(物料|手册|清单|白皮书)/.test(firstLine);
+  if (!isNotes && !isInstruction && firstLine.length >= 4 && firstLine.length <= 24 && !/[，,。；;：:]/.test(firstLine)) {
     return firstLine.replace(/^[#\s]*/, "");
   }
   const titled = firstLine.match(/^(.{2,16})[：:]/);
@@ -370,7 +373,8 @@ function guessTitle(text, clauses) {
   if (byNoun) return byNoun;
   for (let i = 0; i < clauses.length; i++) {
     if (RE.func.test(clauses[i])) {
-      const n = cleanModuleName(clauses[i].slice(0, 16));
+      const seg = clauses[i].split(/[：:，,；;]/)[0];
+      const n = cleanModuleName(seg.slice(0, 16));
       if (n.length >= 3) return n + " 需求";
     }
   }
@@ -384,8 +388,12 @@ function trimPrefix(s) {
 
 function guessGoal(clauses) {
   for (let i = 0; i < clauses.length; i++) {
-    if (/目标|希望|旨在|为了|以便|让.*更|提升|降低|减少|打通/.test(clauses[i])) {
-      return trimPrefix(clauses[i]).replace(/^(需求)?目标[是为：:\s]*/, "").slice(0, 80);
+    const s = clauses[i];
+    if (/目标用户|用户是|用户为|面向/.test(s) && !/希望|旨在|为了|以便|解决|提升|降低|减少/.test(s)) continue;
+    const gm = /(?:^|[，,；;\s])目标[是为：:]\s*([^，,。；;]+)/.exec(s);
+    if (gm && !/目标用户/.test(gm[0])) return cleanGoalText(gm[1]).slice(0, 80);
+    if (/希望|旨在|为了|以便|解决|用于|打造|实现|让.*更|提升|降低|减少|打通/.test(s)) {
+      return cleanGoalText(trimPrefix(s)).slice(0, 80);
     }
   }
   if (clauses.length) return trimPrefix(clauses[0]).slice(0, 80);
@@ -393,7 +401,7 @@ function guessGoal(clauses) {
 }
 
 function guessUsers(text) {
-  const dict = /(产品经理|项目经理|设计师|研发|运营|管理员|销售|财务|客服|法务|采购|人事|主管|审核人|审批人|商家|员工|实习生|团队负责人|业务方)/g;
+  const dict = /(产品经理|项目经理|设计师|研发|运营|管理员|销售|财务|客服|法务|采购|人事|行政|主管|审核人|审批人|商家|员工|实习生|团队负责人|业务方|管理者)/g;
   const raw = String(text || "");
   const set = [];
   let m;
@@ -690,7 +698,8 @@ function classifyModule(name) {
   if (/新建|创建|添加|录入|提交|发布|上传|表单|发起|申请|申请单|提报/.test(s)) return "form";
   if (/详情|详述|信息页/.test(s)) return "detail";
   if (/设置|配置|权限|账号|系统/.test(s)) return "settings";
-  if (/列表|管理|订单|客户|商品|用户|任务|内容|审核|工单|记录|分组|待办|审批|项目|跟进|日程|消息|中心/.test(s)) return "list";
+  if (/提醒|通知|催办|消息|抄送|知会/.test(s)) return "notify";
+  if (/列表|管理|订单|客户|商品|用户|任务|内容|审核|工单|记录|分组|待办|审批|项目|跟进|日程|中心/.test(s)) return "list";
   return "cards";
 }
 
@@ -924,6 +933,21 @@ function buildPrototypeHtml(spec) {
     "</div></div><script>" + js + "<\/script></body></html>";
 }
 
+function normProtoVersion(v) {
+  let s = safeText(v, 20).trim();
+  s = s.replace(/^[vV]\s*/, "");
+  if (!s) return "";
+  if (!/^\d+(\.\d+){0,2}([-._][0-9A-Za-z]+)?$/.test(s)) return "";
+  return "v" + s;
+}
+
+function splitProtoVersion(desc) {
+  const s = String(desc || "");
+  const m = /^\[\[ver:([^\]\n]{1,24})\]\]\s*/.exec(s);
+  if (m) return { ver: m[1], description: s.slice(m[0].length) };
+  return { ver: "", description: s };
+}
+
 export async function generate_prototype(input, ctx) {
   const name = safeText(input && input.name, 60) || "产品原型";
   const modules = Array.isArray(input && input.modules) ? input.modules.map(function (m) { return safeText(m, 16); }).filter(Boolean).slice(0, 8) : [];
@@ -931,6 +955,7 @@ export async function generate_prototype(input, ctx) {
   const sourceLabel = input && input.source === "doc" ? "需求文档" : "自由描述";
   const description = safeText(input && input.description, 2000);
   const docId = safeText(input && input.docId, 40);
+  const manualVer = normProtoVersion(input && input.version);
 
   const html = buildPrototypeHtml({
     name: name,
@@ -947,7 +972,7 @@ export async function generate_prototype(input, ctx) {
       "来源": { select: sourceLabel },
       "关联文档": { text: docId },
       "页面清单": { text: (modules.length ? modules : ["概览", "列表管理", "详情", "配置"]).join("|") },
-      "描述": { text: description },
+      "描述": { text: manualVer ? ("[[ver:" + manualVer + "]]" + description) : description },
       "HTML内容": { text: html },
       "创建时间": { date: nowIso() },
     },
@@ -960,6 +985,7 @@ export async function generate_prototype(input, ctx) {
     modules: modules,
     style: style,
     source: sourceLabel,
+    version: manualVer,
     createdAt: nowIso(),
   };
 }
@@ -978,10 +1004,12 @@ export async function list_prototypes(input, ctx) {
       const name = txt(f["名称"]) || "未命名原型";
       seen[name] = (seen[name] || 0) + 1;
       const mods = txt(f["页面清单"]).split("|").filter(Boolean);
+      const pv = splitProtoVersion(txt(f["描述"]));
       return {
         id: rowId(r),
         name: name,
         ver: total[name] - seen[name] + 1,
+        version: pv.ver,
         totalVer: total[name],
         source: txt(f["来源"]),
         docId: txt(f["关联文档"]),
@@ -1000,13 +1028,15 @@ export async function get_prototype(input, ctx) {
   const row = (res && res.result !== undefined) ? res.result : res;
   const f = rowFields(row);
   if (!f || !txt(f["名称"])) return { proto: null };
+  const pv = splitProtoVersion(txt(f["描述"]));
   return {
     proto: {
       id: rowId(row) || id,
       name: txt(f["名称"]),
+      version: pv.ver,
       source: txt(f["来源"]),
       modules: txt(f["页面清单"]),
-      description: txt(f["描述"]),
+      description: pv.description,
       html: txt(f["HTML内容"]),
       createdAt: dateText(f["创建时间"]),
     },
@@ -1072,6 +1102,7 @@ export async function fetch_page(input, ctx) {
 
 function cleanGoalText(g) {
   return String(g || "")
+    .replace(/^为[^，,]{2,18}?(做|搭建|建立|打造|上线|开发|实现)(一个|个)?/, "")
     .replace(/^(需求)?(目标|希望|想要|想|需要|打算|计划|要)(做|搭|建|搞|上|新增|上线|实现|开发)?(一个|个)?/, "")
     .replace(/[。；;，,、]+$/, "")
     .trim();
@@ -1081,9 +1112,23 @@ function materialContext(input) {
   const text = safeText(input && input.sourceText, 9000);
   const clauses = splitClauses(text);
   const title = safeText(input && input.title, 60) || guessTitle(text, clauses);
-  const scopeRaw = extractModules(clauses).filter(function (m) {
-    return m !== title && title.indexOf(m) < 0 && m.indexOf(title) < 0;
+  const hints = Array.isArray(input && input.hintModules) ? input.hintModules : [];
+  const keep = function (m) {
+    return m && m.length >= 2 && m.length <= 12 && m !== title && title.indexOf(m) < 0 && m.indexOf(title) < 0;
+  };
+  const hintClean = [];
+  hints.forEach(function (m) {
+    const v = cleanModuleName(safeText(m, 16));
+    if (keep(v)) hintClean.push(v);
   });
+  const picked = hintClean.length ? hintClean : [];
+  if (!picked.length) {
+    extractModules(clauses).forEach(function (m) {
+      const v = cleanModuleName(safeText(m, 16));
+      if (keep(v)) picked.push(v);
+    });
+  }
+  const scopeRaw = uniq(picked);
   const scope = (scopeRaw.length ? scopeRaw : defaultModules(text)).slice(0, 8);
   const pains = clauses.filter(function (s) { return RE.pain.test(s); }).slice(0, 4);
   const goals = clauses.filter(function (s) { return RE.goal.test(s) && !RE.pain.test(s); }).slice(0, 3);
@@ -1102,373 +1147,541 @@ function materialContext(input) {
   };
 }
 
-function manualSteps(mod) {
+/* ---------------------------- 物料生成公共工具 ---------------------------- */
+
+function materialMeta(c) {
+  const m = /(?:^|[^A-Za-z0-9])[Vv]\s?(\d+\.\d+(?:\.\d+)?)/.exec(String(c && c.text ? c.text : ""));
+  const ver = m ? "V" + m[1] : "V1.0";
+  const now = new Date();
+  return {
+    ver: ver,
+    month: now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月",
+    day: now.getFullYear() + " 年 " + (now.getMonth() + 1) + " 月 " + now.getDate() + " 日",
+  };
+}
+
+function materialModules(c) {
+  const list = (c && c.scope && c.scope.length ? c.scope : ["概览", "列表管理", "详情", "配置"]).filter(Boolean);
+  return list.slice(0, 8);
+}
+
+function cnNum(n) {
+  const d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
+  if (n <= 10) return d[n];
+  if (n < 20) return "十" + d[n - 10];
+  if (n === 20) return "二十";
+  if (n < 30) return "二十" + d[n - 20];
+  return String(n);
+}
+
+function figureLine(no, caption) {
+  return "> 图 " + no + "　" + caption + "（线上真实环境截图）";
+}
+
+function moduleBlueprint(mod) {
   const t = classifyModule(mod);
   const ent = entityOf(mod);
   if (t === "dashboard") {
     return {
-      what: "在一屏里看清「" + mod + "」的关键指标与变化趋势，判断当下最该处理什么。",
+      what: "在「" + mod + "」中一屏看清关键指标与变化趋势，判断当下最该处理什么。",
       steps: [
-        "打开左侧导航的「" + mod + "」，默认展示最近 7 天的数据。",
-        "点顶部的时间周期（今日 / 本周 / 本月）切换统计范围，指标会同步刷新。",
-        "把鼠标停在趋势图上，看某一天的具体数值与对比。",
-        "发现异常后，点指标卡进入对应明细，定位到具体记录。",
+        "点击【" + mod + "】，默认展示最近 7 天的核心指标与趋势。",
+        "在顶部切换【今日】【本周】【本月】等统计周期，指标卡与图表同步刷新。",
+        "将鼠标停在趋势图的某一天，查看具体数值与环比变化。",
+        "发现异常后，点击指标卡进入对应明细，定位到具体记录。",
+        "需要汇报时，点击右上角【导出】，按当前筛选与周期导出报表。",
       ],
-      note: "指标口径写在页面右上角的「统计口径」里，对外汇报前先确认口径一致。",
+      note: "指标口径写在页面右上角的【统计口径】中，对外汇报前先确认口径与时间范围一致。",
+      tip: "首次使用建议先确认统计周期与数据范围，再对比不同周期的趋势变化。",
+      figure: "数据看板总览",
+      points: [
+        ["指标概览", "展示核心指标卡的当前值与环比变化，默认展示最近 7 天数据。"],
+        ["周期切换", "支持按今日、本周、本月切换统计周期，指标与图表同步刷新。"],
+        ["趋势分析", "以趋势图展示关键指标随时间的变化，悬停可查看单日数值。"],
+        ["异常下钻", "支持从指标卡下钻到对应明细，定位异常原因并保留上级筛选条件。"],
+        ["统计口径说明", "展示各指标的统计口径与数据来源，便于汇报前核对。"],
+        ["报表导出", "支持按当前筛选与统计周期导出报表，导出内容与页面展示一致。"],
+        ["数据权限", "按角色控制可见的数据范围，越权数据不展示。"],
+      ],
     };
   }
   if (t === "form") {
     return {
-      what: "按规范把一条新的「" + ent + "」录进系统，避免信息缺失。",
+      what: "按规范填写表单并提交，避免关键信息缺失。",
       steps: [
-        "进入「" + mod + "」，带 * 的为必填项，其余可后补。",
-        "填写名称、类型、负责人与期限；描述里写清背景与期望结果。",
-        "需要附件时直接拖拽文件到上传区，支持 PDF 与图片。",
-        "点「提交」，成功后页面给出回执，可在列表里继续跟进。",
+        "点击【" + mod + "】进入表单页，带 * 的字段为必填项，其余可稍后补充。",
+        "填写表单中的名称、类型、负责人与期限，描述中写清背景与期望结果。",
+        "需要依据时，把文件拖到上传区或点击【上传文件】，支持 PDF 与图片。",
+        "点击【提交】，提交成功后页面给出回执编号与结果提示。",
+        "返回列表确认新记录已出现在顶部，随后可按流程继续跟进。",
       ],
-      note: "提交后内容仍可编辑，但每次修改都会留下记录，对外沟通前建议核对一次。",
+      note: "提交后内容仍可编辑，但每次修改都会留下记录；对外沟通前建议核对一次。",
+      tip: "填写中断时可直接关闭页面，系统会自动保存草稿，下次进入时自动回填。",
+      figure: "表单填写页面",
+      points: [
+        ["表单字段", "支持填写名称、类型、负责人、期限与描述等字段，带 * 的为必填项。"],
+        ["必填校验", "必填项缺失或格式错误时标红提示，无法提交并说明原因。"],
+        ["附件上传", "支持上传 PDF、图片等附件作为依据，上传后可预览与删除。"],
+        ["草稿保存", "支持保存草稿，下次进入时自动回填已填写内容。"],
+        ["提交回执", "提交成功后给出回执编号，失败时提示具体原因。"],
+        ["流程流转", "提交后按配置流转到下一环节，状态同步到列表与详情。"],
+      ],
     };
   }
   if (t === "detail") {
     return {
-      what: "查看一条「" + ent + "」的全部信息与历史进展，必要时发起下一步动作。",
+      what: "查看一条" + ent + "的全部信息与历史进展，必要时发起下一步操作。",
       steps: [
-        "在列表里点任意一行进入「" + mod + "」。",
-        "上半部分是基础信息，下半部分是进展记录，按时间倒序排列。",
-        "有权限时可点「编辑」修改内容，或点「提交评审」推进状态。",
-        "需要留证据时，用浏览器打印为 PDF 归档。",
+        "在【" + mod + "】对应的列表中点击任意一行，进入" + ent + "详情。",
+        "上半部分为基础信息，下半部分为进展记录，按时间倒序排列。",
+        "有权限时点击【编辑】修改内容，点击【提交评审】推进到下一环节。",
+        "需要归档时，点击右上角【打印】或使用浏览器打印为 PDF。",
       ],
-      note: "状态变更不可撤回，操作前确认选对了记录。",
+      note: "状态变更后不可撤回，操作前确认选对了记录与目标状态。",
+      tip: "进展记录保留每一次修改的操作人、时间与内容，可用于复盘与追溯。",
+      figure: ent + "详情页",
+      points: [
+        ["基础信息展示", "展示" + ent + "的全部字段，空值统一显示为「—」。"],
+        ["进展记录", "按时间倒序展示" + ent + "的进展记录，包含操作人、时间与内容。"],
+        ["状态流转", "支持按流程推进" + ent + "状态，非法流转会被拦截并提示原因。"],
+        ["编辑内容", "有权限时可编辑" + ent + "内容，保存后列表与详情同步刷新。"],
+        ["附件与日志", "展示" + ent + "关联的附件与操作日志，支持预览与下载。"],
+        ["提交评审", "支持将" + ent + "提交评审，评审结果与意见回写到详情。"],
+      ],
     };
   }
   if (t === "settings") {
     return {
-      what: "调整「" + mod + "」里的开关与规则，控制谁能做什么、系统怎么提醒。",
+      what: "调整「" + mod + "」中的开关与规则，控制谁能用、谁能改、谁能管。",
       steps: [
-        "进入「" + mod + "」，每一行是一个独立开关，右侧显示当前状态。",
-        "点开关切换，页面顶部出现「未保存」提示。",
-        "确认无误后点「保存」，改动立即对全部成员生效。",
-        "改动会记入操作日志，可追溯到操作人与时间。",
+        "点击【" + mod + "】，每一行是一项配置，右侧显示当前状态。",
+        "点击开关或【编辑】调整配置，页面顶部出现未保存提示。",
+        "确认无误后点击【保存】，改动立即生效。",
+        "如需为成员或部门授权，在【权限配置】中按角色分别设置。",
       ],
-      note: "只有管理员能进入此页；不确定影响范围时，先在测试账号上验证。",
+      note: "只有管理员可以进入此页；不确定影响范围时，先在测试账号上验证。",
+      tip: "所有配置变更会记入操作日志，可追溯到操作人与操作时间。",
+      figure: "配置与权限",
+      points: [
+        ["基础配置", "支持配置名称、描述、从属关系等基础信息，保存后立即生效。"],
+        ["角色权限", "按使用者、维护者、管理员等角色分层授权，可指定用户或部门。"],
+        ["开关配置", "每项能力提供独立开关并显示当前状态，切换后有未保存提示。"],
+        ["通知策略", "支持配置提醒方式与触发条件，可随时关闭。"],
+        ["操作日志", "记录配置变更的操作人、时间与变更前后值。"],
+        ["恢复默认", "支持将配置恢复为默认值，恢复前二次确认。"],
+      ],
+    };
+  }
+  if (t === "notify") {
+    return {
+      what: "在「" + mod + "」中接收与处理相关的提醒和消息，确保需要跟进的事项不被遗漏。",
+      steps: [
+        "点击【" + mod + "】，默认展示全部未读消息与待处理提醒。",
+        "点击任意一条消息查看详情，可标记已读或直接进入对应业务页面。",
+        "需要主动提醒他人时，点击【发起提醒】或【催办】，选择接收人与提醒方式后发送。",
+        "在【提醒设置】中配置触发条件、提醒频率与接收人，保存后立即生效。",
+        "在【发送记录】中查看每条提醒的发送时间、接收人与阅读状态。",
+      ],
+      note: "提醒会按配置的频率发送给接收人，请避免在短时间内重复催办造成打扰。",
+      tip: "可先向自己或小范围试发一条提醒，确认接收人与文案无误后再正式使用。",
+      figure: "消息与提醒列表",
+      points: [
+        ["消息列表", "展示与当前账号相关的提醒与通知，按发送时间倒序排列。"],
+        ["未读标记", "未读消息以红点与加粗样式标识，阅读后自动标记为已读。"],
+        ["消息详情", "点击消息查看完整内容与关联业务记录，可直接跳转处理。"],
+        ["发起提醒", "支持选择接收人、填写提醒内容并立即发送提醒或催办。"],
+        ["提醒规则", "支持配置触发条件、提醒频率与免打扰时段，保存后生效。"],
+        ["发送记录", "记录每条提醒的发送时间、接收人与阅读状态，便于追溯。"],
+        ["接收人配置", "支持按角色、部门或指定成员设置提醒接收人。"],
+      ],
     };
   }
   if (t === "list") {
     return {
-      what: "在「" + mod + "」里找到目标「" + ent + "」，并完成查看、编辑或批量处理。",
+      what: "在「" + mod + "」中集中查看、筛选和维护" + ent + "，完成查看、新建、编辑与批量处理。",
       steps: [
-        "进入「" + mod + "」，默认按更新时间倒序展示。",
-        "用顶部搜索框输入名称或编号，配合状态下拉框缩小范围。",
-        "点行末「查看」进入详情；勾选多行可做批量操作。",
-        "筛选结果可点「导出」，导出的内容与当前筛选一致。",
+        "点击【" + mod + "】，列表默认按更新时间倒序展示。",
+        "在顶部搜索框输入" + ent + "名称或编号，配合状态下拉框缩小范围。",
+        "点击列表右上角【新建】，填写信息并提交，新记录会出现在列表顶部。",
+        "点击任意一行进入" + ent + "详情；有权限时可点击【编辑】修改内容。",
+        "勾选多条记录后，可执行【批量导出】【批量删除】等批量操作。",
       ],
-      note: "列表只展示你有权限的数据，看不到同事的记录属于正常的权限隔离。",
+      note: "列表只展示当前角色权限范围内的数据，看不到其他部门的记录属于正常的权限隔离。",
+      tip: "筛选条件可以组合使用；点击【重置】可一键清空条件，恢复完整列表。",
+      figure: "列表与筛选",
+      points: [
+        ["列表展示", "以列表展示" + ent + "的名称、状态、负责人与更新时间，默认按更新时间倒序。"],
+        ["关键词搜索", "支持按" + ent + "名称或编号搜索，输入关键词后实时过滤结果。"],
+        ["条件筛选", "支持按状态、类型与时间范围筛选，结果数量准确并可一键重置。"],
+        ["新建入口", "列表右上角提供【新建】入口，创建成功后返回列表并可立即查到。"],
+        ["批量操作", "支持勾选多条" + ent + "进行批量导出、删除或状态变更。"],
+        ["详情查看", "点击列表行进入" + ent + "详情，查看完整字段与历史记录。"],
+        ["报表导出", "支持按当前筛选条件导出列表，导出内容与页面展示一致。"],
+        ["权限隔离", "仅展示当前角色权限范围内的数据，无权限操作不展示入口。"],
+        ["操作日志", "记录" + ent + "的新建、修改与删除操作，可追溯到操作人与时间。"],
+      ],
     };
   }
   return {
-    what: "从「" + mod + "」进入常用流程，减少在系统里的跳转次数。",
+    what: "从「" + mod + "」进入常用流程，减少在系统内的跳转次数。",
     steps: [
-      "进入「" + mod + "」，卡片按使用频率排序。",
-      "点任意卡片进入对应流程。",
-      "常用操作可以固定在首页，下次打开直接进入。",
+      "点击【" + mod + "】，卡片按使用频率排序展示。",
+      "点击任意卡片进入对应流程。",
+      "点击【固定】可将常用入口置顶到首页。",
+      "点击【编辑】可更新卡片标题与说明，保存后立即生效。",
     ],
-    note: "卡片内容会随你的使用习惯调整。",
+    note: "卡片内容会随你的使用情况调整，仅展示当前角色有权访问的入口。",
+    tip: "常用入口固定在首页后，再次打开可直接进入。",
+    figure: "功能入口",
+    points: [
+      ["入口卡片", "以卡片展示" + mod + "的常用入口，点击进入对应流程。"],
+      ["搜索定位", "支持按名称搜索" + mod + "内的内容，快速定位目标。"],
+      ["常用置顶", "支持将常用入口固定在首页，下次打开直接进入。"],
+      ["内容维护", "支持更新卡片标题与说明，保存后立即生效。"],
+      ["权限控制", "按角色控制入口的可见范围，无权限入口不展示。"],
+      ["使用统计", "记录各入口的访问次数，并据此调整展示排序。"],
+    ],
   };
 }
 
+function extraModulePoints(mod, text) {
+  const raw = String(text || "");
+  const esc = String(mod).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  let m = null;
+  try {
+    const re = new RegExp(esc + "[^：:。；\\n]{0,6}[：:]([^。；\\n]+)");
+    m = re.exec(raw);
+  } catch (e) { m = null; }
+  if (!m) return [];
+  const seen = {};
+  const out = [];
+  m[1].split(/[、，,]/).forEach(function (seg) {
+    const v = cleanModuleName(String(seg || "").trim().replace(/^(支持|包括|包含|覆盖|主要有|含|具备)/, ""));
+    if (v.length < 2 || v.length > 10 || v.indexOf("：") >= 0) return;
+    if (seen[v] || /^(支持|可以|能够|需要|实现|提供)$/.test(v)) return;
+    seen[v] = 1;
+    out.push([v, "支持在「" + mod + "」中完成" + v + "，操作结果即时反馈并留存记录。"]);
+  });
+  return out.slice(0, 6);
+}
+
+function modulePoints(mod, c) {
+  const bp = moduleBlueprint(mod);
+  const seen = {};
+  const out = [];
+  extraModulePoints(mod, c && c.text ? c.text : "").concat(bp.points).forEach(function (pt) {
+    if (!pt || seen[pt[0]]) return;
+    seen[pt[0]] = 1;
+    out.push(pt);
+  });
+  return out;
+}
+
+/* -------------------------------- 用户使用手册 -------------------------------- */
+
 function buildManual(c) {
-  const day = dateText(nowIso());
+  const meta = materialMeta(c);
+  const mods = materialModules(c);
+  const useMods = mods.slice(0, 6);
+  const users = c.users || "内部员工";
+  const roleList = String(users).split("、").filter(Boolean);
+  const chapters = [
+    { t: "一、手册说明", secs: ["（一）编写目的", "（二）适用版本与本次更新要点"] },
+    { t: "二、界面与入口", secs: ["（一）登录与进入系统", "（二）" + c.title + "页面结构"] },
+  ];
+  useMods.forEach(function (m, i) {
+    chapters.push({ t: cnNum(3 + i) + "、" + m, secs: ["（一）功能说明与入口", "（二）操作步骤", "（三）结果与注意事项"] });
+  });
+  chapters.push({ t: cnNum(3 + useMods.length) + "、常见问题", secs: [] });
+
   const L = [];
-  L.push("# " + c.title + " 使用手册");
-  L.push("");
-  L.push("> 适用对象：" + c.users + "　|　版本：v1.0　|　更新于 " + day);
-  L.push("");
-  L.push("## 一分钟了解");
-  L.push("");
-  L.push("**它能帮你做什么**：" + c.purpose + "。");
-  L.push("");
-  L.push("这份手册按「先跑通一件事，再看全部功能」的顺序写：只有 5 分钟就看第二节，查具体操作看第三节，遇到问题看第四节。");
-  L.push("");
-  L.push("## 一、开始前准备");
-  L.push("");
-  L.push("| 你需要 | 说明 |");
-  L.push("| --- | --- |");
-  L.push("| 账号 | 用企业账号登录，无需单独注册 |");
-  L.push("| 权限 | 按角色分配，「" + c.scope.join("」「") + "」的可见范围不同 |");
-  L.push("| 数据 | 首次使用建议先确认基础数据已导入，否则列表页会是空的 |");
-  L.push("| 设备 | 桌面浏览器体验最完整，手机端可完成查看与轻量操作 |");
-  L.push("");
-  L.push("## 二、快速上手：完成第一件事");
-  L.push("");
-  L.push("以「" + c.scope[0] + "」为例，大约 5 分钟可以跑通一个完整闭环。");
-  L.push("");
-  L.push("1. **登录后先看首页**：确认右上角显示的是你的名字与角色。");
-  L.push("2. **进入「" + c.scope[0] + "」**：左侧导航第一项，默认展示你权限内的数据。");
-  L.push("3. **找到或新建一条记录**：列表页右上角有「+ 新建」，带 * 的为必填项。");
-  L.push("4. **提交并确认结果**：提交后页面会给出回执，记录出现在列表顶部。");
-  L.push("5. **回到列表复核**：用搜索框按名称查刚建的记录，能查到就说明写入成功。");
-  L.push("");
-  L.push("> 小提示：任何页面都可以用浏览器刷新（⌘/Ctrl + R）恢复默认筛选，操作卡住时先刷新一次。");
-  L.push("");
-  L.push("## 三、功能详解");
-  L.push("");
-  c.scope.forEach(function (m, i) {
-    const s = manualSteps(m);
-    L.push("### 3." + (i + 1) + " " + m);
-    L.push("");
-    L.push("**这个功能解决什么**：" + s.what);
-    L.push("");
-    L.push("**在哪儿**：左侧导航 → " + m);
-    L.push("");
-    L.push("**怎么做**：");
-    L.push("");
-    s.steps.forEach(function (st, k) { L.push((k + 1) + ". " + st); });
-    L.push("");
-    L.push("**注意**：" + s.note);
-    L.push("");
+  function p(s) { L.push(s == null ? "" : s); }
+  p("# " + c.title + " 用户使用手册");
+  p("");
+  p("**" + mods.slice(0, 6).join(" · ") + "**");
+  p("");
+  p("适用版本：" + meta.ver);
+  p("");
+  p("编制时间：" + meta.month);
+  p("");
+  p("本手册依据输入的需求与素材编写，界面、字段与按钮名称以实际版本为准");
+  p("");
+  p("文中数据均为示例数据，非真实业务数据");
+  p("");
+  p("## 目录");
+  p("");
+  chapters.forEach(function (ch) {
+    p(ch.t);
+    p("");
+    ch.secs.forEach(function (s) { p(s); p(""); });
   });
-  L.push("## 四、常见问题");
-  L.push("");
-  L.push("| 你遇到的问题 | 建议这样处理 |");
-  L.push("| --- | --- |");
-  L.push("| 列表是空的，看不到数据 | 先确认筛选条件是否过窄；仍为空说明你当前角色没有该类数据权限，联系管理员开通 |");
-  L.push("| 提交失败，提示字段错误 | 按提示定位到标红的字段，必填项补全后重新提交，已填内容不会丢 |");
-  L.push("| 找不到某个功能入口 | 功能按角色开放，先确认角色；若刚调整过权限，重新登录生效 |");
-  L.push("| 数据看起来不对 | 先确认统计口径与时间范围，再对照明细逐条核对 |");
-  L.push("| 手机上看不全 | 手机端优先保证查看与审批，复杂编辑请在桌面端完成 |");
-  L.push("");
-  L.push("## 五、术语表");
-  L.push("");
-  L.push("| 术语 | 含义 |");
-  L.push("| --- | --- |");
-  c.scope.slice(0, 4).forEach(function (m) {
-    L.push("| " + m + " | " + manualSteps(m).what.replace(/。$/, "") + " |");
+
+  /* 一、手册说明 */
+  p("## 一、手册说明");
+  p("");
+  p("### （一）编写目的");
+  p("");
+  p("本手册面向" + users + "，说明「" + c.title + "」的完整操作路径：从" + mods.slice(0, 3).join("、") + "等核心环节入手，帮助使用者在最短时间内完成「" + String(c.goal || "").replace(/[。；]+$/, "") + "」。");
+  p("");
+  p("为保障更好的体验，建议使用最新版 Chrome 浏览器，并使用管理员分配的账号登录。手册中的名称、记录与账号均为示例数据，不代表真实业务内容。");
+  p("");
+  p("### （二）适用版本与本次更新要点");
+  p("");
+  p("本手册基于适用版本 " + meta.ver + " 编写，按输入需求梳理了「" + c.title + "」的功能范围与操作步骤。各模块覆盖内容与主要使用角色如下。");
+  p("");
+  p("表 1-1 本手册功能范围一览");
+  p("");
+  p("| 模块 | 覆盖内容 | 主要使用角色 |");
+  p("| --- | --- | --- |");
+  mods.forEach(function (m, i) {
+    const names = modulePoints(m, c).slice(0, 4).map(function (x) { return x[0]; }).join("、");
+    const role = roleList.length ? roleList[i % roleList.length] : "全部角色";
+    p("| " + m + " | " + names + " | " + role + " |");
   });
-  L.push("| 角色权限 | 决定你能看到哪些数据、能做哪些操作，由管理员配置 |");
-  L.push("");
-  L.push("## 六、需要帮助");
-  L.push("");
-  L.push("- 功能异常：截图并说明操作路径，发给产品负责人；");
-  L.push("- 权限申请：说明角色与需要的数据范围，由管理员审批；");
-  L.push("- 建议与吐槽：直接写在需求收集表里，会进入下一期规划。");
-  L.push("");
+  p("");
+
+  /* 二、界面与入口 */
+  p("## 二、界面与入口");
+  p("");
+  p("### （一）登录与进入系统");
+  p("");
+  p("打开浏览器，输入系统地址，使用管理员分配的账号与密码登录。若忘记密码，请联系所在部门管理员重置。登录后默认进入首页，左侧为功能导航区，顶部为面包屑与账号信息区。");
+  p("");
+  p("### （二）" + c.title + "页面结构");
+  p("");
+  p("依次点击" + mods.slice(0, 2).map(function (m) { return "【" + m + "】"; }).join("、") + "进入相关模块。页面由四部分构成，各区域职责如下。");
+  p("");
+  p("| 区域 | 说明 |");
+  p("| --- | --- |");
+  p("| 左侧导航 | 按业务模块展示功能入口，支持展开与收起，当前所在模块高亮 |");
+  p("| 顶部操作区 | 放置新建、筛选、导出、设置等页面级操作按钮 |");
+  p("| 内容区 | 展示列表、表单、看板或详情，是日常操作的主要区域 |");
+  p("| 账号与消息区 | 展示当前账号、角色与消息提醒，可进入个人中心或退出登录 |");
+  p("");
+  p(figureLine("2-1", c.title + "页面总览"));
+  p("");
+
+  /* 三、模块章节 */
+  useMods.forEach(function (m, i) {
+    const chapNo = 3 + i;
+    const bp = moduleBlueprint(m);
+    const pts = modulePoints(m, c).slice(0, 5);
+    p("## " + cnNum(chapNo) + "、" + m);
+    p("");
+    p(bp.what + "本章介绍「" + m + "」的功能入口、操作步骤与注意事项。");
+    p("");
+    p("### （一）功能说明与入口");
+    p("");
+    p("「" + m + "」的核心能力包括" + pts.map(function (x) { return x[0]; }).join("、") + "等。相关操作均在该模块内完成，无需跳转到其他页面。");
+    p("");
+    p("入口：左侧导航【" + m + "】。有权限的账号登录后可直接看到该菜单。");
+    p("");
+    p("### （二）操作步骤");
+    p("");
+    bp.steps.forEach(function (st) { p("- " + st); });
+    p("");
+    p("### （三）结果与注意事项");
+    p("");
+    p("操作完成后，结果会即时反映在当前页面，列表、详情与统计随之同步更新；关键操作会记录操作人与操作时间，便于后续查看与追溯。");
+    p("");
+    p("> 注意：" + bp.note);
+    p("");
+    p("> 建议：" + bp.tip);
+    p("");
+    p(figureLine(chapNo + "-1", "「" + m + "」" + bp.figure));
+    p("");
+  });
+
+  /* 常见问题 */
+  const lastNo = 3 + useMods.length;
+  const m0 = useMods[0] || "对应模块";
+  const m1 = useMods[1] || m0;
+  p("## " + cnNum(lastNo) + "、常见问题");
+  p("");
+  p("本章汇总使用过程中最常见的问题、可能原因与处理方式，排在前面的是优先排查项。如仍未解决，请保留截图与操作时间联系系统管理员。");
+  p("");
+  p("| 问题 | 排查与处理 |");
+  p("| --- | --- |");
+  const faq = [
+    ["登录后看不到「" + m0 + "」入口", "账号未被授予该模块权限。请联系管理员在【权限配置】中为账号或所在部门授予对应的使用者权限"],
+    ["「" + m0 + "」列表是空的", "先确认搜索关键词与筛选条件是否过窄；仍为空说明当前角色没有该类数据权限，请联系管理员确认"],
+    ["提交时提示字段缺失或格式错误", "按提示定位到标红的字段，补全带 * 的必填项后重新提交，已填内容不会丢失"],
+    ["提交成功但状态没有变化", "刷新页面或进入详情查看当前进度；流程停留超过预期时联系流程负责人"],
+    ["「" + m1 + "」中的结果与预期不一致", "先确认统计周期、时间范围与统计口径，再对照明细逐条核对"],
+    ["导出的内容与页面展示不一致", "确认导出时使用的筛选条件与当前页面一致，必要时重置筛选后重新导出"],
+    ["页面打不开或一直处于加载中", "刷新页面或更换最新版 Chrome 浏览器；仍无法访问时联系管理员确认服务状态"],
+  ];
+  faq.forEach(function (r) { p("| " + r[0] + " | " + r[1] + " |"); });
+  p("");
+  p("本手册用于产品操作指导，示例数据不代表真实业务；功能界面以实际版本为准，如有调整请以系统内最新页面为准。");
+  p("");
   return L.join("\n");
 }
 
-function featureRows(mod) {
-  const t = classifyModule(mod);
-  const ent = entityOf(mod);
-  let rows;
-  if (t === "dashboard") {
-    rows = [
-      ["核心指标卡", "P0", "看关键数值与环比变化", "指标值与数据源一致，环比计算正确"],
-      ["趋势图与周期切换", "P0", "按日 / 周 / 月查看走势", "切换周期后图表与数值同步刷新"],
-      ["异常下钻", "P1", "从指标进入明细定位原因", "下钻后保留上级筛选条件"],
-      ["报表导出", "P2", "按当前口径导出", "导出内容与页面展示一致"],
-    ];
-  } else if (t === "form") {
-    rows = [
-      ["表单字段与必填校验", "P0", "录入" + ent + "的完整信息", "必填项缺失时无法提交并标红"],
-      ["草稿保存", "P1", "填写中断后下次继续", "重新进入时内容回填"],
-      ["附件上传", "P1", "上传 PDF / 图片作为依据", "上传成功后可预览、可删除"],
-      ["提交与回执", "P0", "提交后得到明确结果", "成功给出编号，失败给出原因"],
-    ];
-  } else if (t === "detail") {
-    rows = [
-      ["基础信息展示", "P0", "查看" + ent + "的全部字段", "字段完整、空值显示为「—」"],
-      ["状态流转", "P0", "推进到下一环节", "非法流转被拦截并提示原因"],
-      ["进展与操作日志", "P1", "追溯谁在什么时候改了什么", "日志按时间倒序，可看到操作人"],
-      ["编辑与提交评审", "P1", "修改内容并发起评审", "修改后列表与详情同步刷新"],
-    ];
-  } else if (t === "settings") {
-    rows = [
-      ["开关项配置", "P0", "控制功能是否对成员开放", "切换后立即生效，未保存有提示"],
-      ["角色与权限", "P0", "按角色区分可见范围", "越权访问被拦截"],
-      ["操作日志", "P1", "追溯配置变更", "记录操作人、时间与变更前后值"],
-      ["通知策略", "P2", "配置提醒方式与频率", "按配置触达，可关闭"],
-    ];
-  } else if (t === "list") {
-    rows = [
-      ["列表展示与排序", "P0", "按更新时间查看" + ent, "分页正确，排序稳定"],
-      ["关键词与条件筛选", "P0", "快速定位目标记录", "筛选后结果数准确，可一键清空"],
-      ["新建入口", "P0", "从列表直接创建", "创建成功后回到列表并可查到"],
-      ["批量操作", "P1", "批量导出或改状态", "部分失败时逐条给出原因"],
-      ["权限内数据隔离", "P0", "只看自己范围内的数据", "切换低权限账号后数据不可见"],
-    ];
-  } else {
-    rows = [
-      ["入口卡片", "P0", "从常用入口进入流程", "卡片可点击，跳转目标正确"],
-      ["使用频率排序", "P2", "常用功能靠前", "排序随使用变化"],
-      ["内容维护", "P1", "更新卡片标题与说明", "保存后立即生效"],
-    ];
-  }
-  return rows.map(function (r) {
-    return { name: r[0], prio: r[1], desc: r[2], accept: r[3] };
-  });
-}
+/* -------------------------------- 产品功能清单 -------------------------------- */
 
 function buildFeatureList(c) {
-  const day = dateText(nowIso());
-  let total = 0;
-  let p0 = 0;
-  c.scope.forEach(function (m) {
-    featureRows(m).forEach(function (r) {
-      total++;
-      if (r.prio === "P0") p0++;
-    });
-  });
+  const meta = materialMeta(c);
+  const mods = materialModules(c);
   const L = [];
-  L.push("# " + c.title + " 功能清单");
+  L.push("# " + c.title + "v" + meta.ver.replace(/^[vV]/, "") + "-产品功能清单");
   L.push("");
-  L.push("> 版本：v1.0　|　共 " + total + " 项功能　|　覆盖 " + c.scope.length + " 个模块　|　P0 共 " + p0 + " 项　|　更新于 " + day);
-  L.push("");
-  L.push("## 总览");
-  L.push("");
-  L.push("| 模块 | 功能点数 | P0 | P1 | P2 | 主要使用角色 |");
-  L.push("| --- | --- | --- | --- | --- | --- |");
-  c.scope.forEach(function (m, i) {
-    const rows = featureRows(m);
-    const n = { P0: 0, P1: 0, P2: 0 };
-    rows.forEach(function (r) { n[r.prio] = (n[r.prio] || 0) + 1; });
-    const role = c.users.split("、")[i % Math.max(1, c.users.split("、").length)] || "全部角色";
-    L.push("| " + m + " | " + rows.length + " | " + n.P0 + " | " + n.P1 + " | " + n.P2 + " | " + role + " |");
-  });
-  L.push("");
-  L.push("> 优先级口径：P0 = 本期必须上线，缺失则流程走不通；P1 = 本期应上线，影响体验但不阻断；P2 = 可延后到下一迭代。");
-  L.push("");
-  L.push("## 功能明细");
-  L.push("");
-  c.scope.forEach(function (m, i) {
-    L.push("### " + (i + 1) + ". " + m);
-    L.push("");
-    L.push("| 编号 | 功能点 | 优先级 | 说明 | 验收要点 |");
-    L.push("| --- | --- | --- | --- | --- |");
-    featureRows(m).forEach(function (r, k) {
-      L.push("| F" + (i + 1) + "-" + (k + 1) + " | " + r.name + " | " + r.prio + " | " + r.desc + " | " + r.accept + " |");
+  L.push("| 产品模块 | 二级模块 | 三级模块 | 功能点 | 功能说明 |");
+  L.push("| --- | --- | --- | --- | --- |");
+  mods.forEach(function (m) {
+    const pts = modulePoints(m, c).slice(0, 12);
+    pts.forEach(function (pt, k) {
+      L.push("| " + (k === 0 ? m : "") + " |  |  | " + pt[0] + " | " + String(pt[1]).replace(/\|/g, "／") + " |");
     });
-    L.push("");
   });
-  L.push("## 按角色看功能");
-  L.push("");
-  L.push("| 角色 | 主要功能 |");
-  L.push("| --- | --- |");
-  const roles = c.users.split("、").filter(Boolean);
-  const buckets = {};
-  c.scope.forEach(function (m, i) {
-    const role = roles[i % Math.max(1, roles.length)] || "全部角色";
-    if (!buckets[role]) buckets[role] = [];
-    buckets[role].push(m);
-  });
-  Object.keys(buckets).forEach(function (r) {
-    L.push("| " + r + " | " + buckets[r].join("、") + " |");
-  });
-  L.push("| 管理员 | 配置、权限与操作日志 |");
-  L.push("");
-  L.push("## 本期不做");
-  L.push("");
-  L.push("- 与外部系统的深度对接（先保证内部闭环跑通，二期评估）；");
-  L.push("- 自定义流程编排（当前以固定流程上线，避免配置复杂度）；");
-  L.push("- 历史数据批量迁移（上线后按批次逐步导入）。");
-  L.push("");
-  L.push("## 变更记录");
-  L.push("");
-  L.push("| 版本 | 时间 | 变更内容 |");
-  L.push("| --- | --- | --- |");
-  L.push("| v1.0 | " + day + " | 首版，覆盖 " + c.scope.length + " 个模块共 " + total + " 项功能 |");
-  L.push("");
-  L.push("> 新增或调整功能点时，请同步更新本表并递增版本号，避免评审时口径不一致。");
   L.push("");
   return L.join("\n");
 }
 
+/* -------------------------------- 产品白皮书 -------------------------------- */
+
 function buildWhitepaper(c) {
-  const day = dateText(nowIso());
-  const top = c.scope.slice(0, 4);
+  const meta = materialMeta(c);
+  const mods = materialModules(c);
+  const top = mods.slice(0, 4);
+  const users = c.users || "内部员工";
+  const roles = String(users).split("、").filter(Boolean);
+  const r0 = roles[0] || "业务人员";
+  const m0 = top[0] || "核心模块";
+  const m1 = top[1] || m0;
+  const goalText = String(c.goal || "").replace(/[。；]+$/, "");
+  const scenes = [
+    { name: m0 + "的日常办理", text: "面向" + r0 + "，每天在【" + m0 + "】中完成查看、新建与跟进等操作。统一的入口与固定的步骤，让重复性事务不再依赖聊天记录和本地表格，新人也能按路径独立完成。" },
+    { name: "跨角色协同与流转", text: "当一件事需要" + roles.slice(0, 3).join("、") + "等多方参与时，各角色在【" + m0 + "】【" + m1 + "】中按权限处理各自环节，状态与结果实时同步，减少口头同步与反复确认。" },
+    { name: "管理者的进度查看与异常处理", text: "管理者可通过列表、看板与详情页随时查看整体进展与异常项，发现卡点后直接下钻到具体记录并推进处理，不再依赖人工汇总周报。" },
+    { name: "数据统计与汇报", text: "关键数据按统一口径在系统内沉淀，报表可按当前筛选与周期直接导出，周会与月度汇报使用同一套数据，避免多份表格口径不一致。" },
+    { name: "新成员上手与培训", text: "功能入口、操作路径与注意事项沉淀在系统与手册中，新成员按岗位授权后即可在权限范围内完成操作，培训成本显著降低。" },
+  ];
+
   const L = [];
-  L.push("# " + c.title + "：从分散协作到可度量的统一流程");
-  L.push("");
-  L.push("> 白皮书 · 2026 年 12 月　|　面向：产品、业务与信息化负责人");
-  L.push("");
-  L.push("## 摘要");
-  L.push("");
-  L.push("本白皮书讨论一个正在被反复验证的问题：当「" + c.title + "」这类工作仍依赖聊天、表格与个人经验推进时，组织付出的隐性成本远高于账面成本。" + (c.pains[0] || "").replace(/[。；]$/, "") + "。");
-  L.push("");
-  L.push("我们的核心判断是：**统一入口 + 结构化留痕 + 可度量指标**，比引入更复杂的系统更能解决当下的问题。本文给出问题拆解、方法框架、能力地图与三段式落地路径，供决策与规划参考。");
-  L.push("");
-  L.push("## 一、问题：真实成本藏在流程缝隙里");
-  L.push("");
-  c.pains.slice(0, 3).forEach(function (p, i) {
-    L.push("**" + (i + 1) + ". " + p.replace(/[。；]$/, "") + "**");
-    L.push("");
-    L.push("这类问题的共同点是：单次影响不大，但每天都在发生，累计起来就是交付延迟、返工与信任损耗。更麻烦的是它不留痕迹，事后无法复盘。");
-    L.push("");
+  function p(s) { L.push(s == null ? "" : s); }
+  p("# " + c.title + " 产品白皮书");
+  p("");
+  p("产品版本：" + meta.ver);
+  p("");
+  p("日　　期：" + meta.day);
+  p("");
+  p("## 目录");
+  p("");
+  p("1  产品概述");
+  p("");
+  p("1.1  产品定位");
+  p("");
+  p("1.2  核心价值");
+  p("");
+  p("2  产品架构");
+  p("");
+  p("2.1  总体架构");
+  p("");
+  p("2.2  分层说明");
+  p("");
+  p("3  核心功能");
+  p("");
+  mods.forEach(function (m, i) { p("3." + (i + 1) + "  " + m); p(""); });
+  p("4  典型应用场景");
+  p("");
+  scenes.forEach(function (s, i) { p("4." + (i + 1) + "  " + s.name); p(""); });
+
+  /* 1 产品概述 */
+  p("## 1  产品概述");
+  p("");
+  p("### 1.1  产品定位");
+  p("");
+  p("「" + c.title + "」定位为面向" + users + "的一体化工作平台，围绕「" + goalText + "」构建完整的业务闭环。平台把分散在聊天、表格与个人经验中的操作收敛到统一入口，让每一项工作都有明确的路径、明确的责任人与可回溯的结果。");
+  p("");
+  p("平台覆盖" + mods.slice(0, 5).join("、") + "等核心场景，既服务于" + r0 + "的日常操作，也为管理者提供过程可视与结果可查的抓手。" + (c.team ? "针对多角色协作的场景，平台按角色划分可见范围与操作权限，保证各环节衔接顺畅、边界清晰。" : "平台按角色划分可见范围与操作权限，保证数据安全与职责清晰。"));
+  p("");
+  p("在产品理念上，「" + c.title + "」坚持" + (c.regulated ? "安全可靠、全程可控、持续演进" : "简单好用、过程透明、持续演进") + "：优先把高频、刚性的流程做顺，再通过配置与扩展逐步覆盖更多场景，避免一次性堆叠功能带来的使用负担。");
+  p("");
+  p("### 1.2  核心价值");
+  p("");
+  p("围绕「" + goalText + "」，「" + c.title + "」的价值可以从四个层面理解：让" + r0 + "用得顺、让企业用得放心、让管理者管得住、让能力可持续扩展。");
+  p("");
+  p("**高效便捷：把分散的操作收进一个入口**");
+  p("");
+  p("过去完成一件事往往要在多个表格、聊天窗口与线下文档之间来回切换，信息重复录入且容易遗漏。「" + c.title + "」把" + top.join("、") + "等高频操作收敛到统一入口，按固定的步骤引导操作，单件事的完成路径更短、重复劳动更少。");
+  p("");
+  p("对" + r0 + "而言，常用功能触手可及，操作结果即时反馈；对团队而言，统一的操作路径降低了沟通与交接成本，新成员也能快速上手。");
+  p("");
+  p("**安全可靠：权限与数据边界清晰**");
+  p("");
+  p("平台按角色控制可见范围与操作权限，" + r0 + "只能看到职责范围内的数据与入口；敏感操作提供二次确认与校验，避免误操作带来的数据风险。");
+  p("");
+  p("数据在系统内结构化沉淀，配合操作日志与权限审计，既满足日常协作需要，也为合规与审计提供依据。");
+  p("");
+  p("**全程可控：过程留痕、结果可度量**");
+  p("");
+  p("关键操作记录操作人、操作时间与变更内容，流程状态实时可见，管理者可以随时查看进展、定位卡点，而不必等到事后人工汇总。");
+  p("");
+  p("统一的数据口径让统计与汇报使用同一套数据，减少口径不一致导致的争议，让管理动作从经验判断转向基于事实的讨论。");
+  p("");
+  p("**持续演进：模块化设计支撑扩展**");
+  p("");
+  p("各模块按业务边界解耦，能力以配置与组件的方式组织，新增场景可以在既有框架内平滑扩展，无需推翻重建。");
+  p("");
+  p("平台预留与外部系统对接的标准接口，可随业务发展逐步接入更多数据与能力，保护既有投入。");
+  p("");
+
+  /* 2 产品架构 */
+  p("## 2  产品架构");
+  p("");
+  p("### 2.1  总体架构");
+  p("");
+  p("「" + c.title + "」采用分层解耦、模块协同的总体架构：纵向覆盖从基础资源到业务应用的完整链路，横向贯穿权限、安全、日志与运营治理。各层之间通过标准接口通信，任一层的调整不影响其他层的稳定运行。");
+  p("");
+  p("在部署形态上，平台以浏览器访问为主，无需安装额外客户端；业务能力集中部署、统一升级，用户侧始终使用最新版本。");
+  p("");
+  p(figureLine("1", c.title + "总体架构"));
+  p("");
+  p("### 2.2  分层说明");
+  p("");
+  p("整体架构自下而上分为五层，各层职责如下。");
+  p("");
+  p("- **基础设施层**：提供计算、存储、网络与运行环境，保障系统稳定、弹性与可扩展。");
+  p("- **数据资源层**：统一管理" + mods.slice(0, 3).join("、") + "等业务数据与操作记录，提供结构化存储、检索与统计基础。");
+  p("- **业务能力层**：将" + mods.slice(0, 4).join("、") + "等业务能力封装为可复用服务，支撑多种场景组合调用。");
+  p("- **交互接入层**：提供统一的 Web 管理端与消息提醒入口，按角色呈现菜单、页面与操作。");
+  p("- **治理与安全层**：提供组织与角色管理、权限配置、操作日志与系统配置，贯穿各层保障安全合规。");
+  p("");
+
+  /* 3 核心功能 */
+  p("## 3  核心功能");
+  p("");
+  p("本章按业务模块介绍「" + c.title + "」的核心能力。每个模块均从功能定位与关键能力两方面展开，覆盖" + r0 + "日常使用的主要路径。");
+  p("");
+  let fig = 1;
+  mods.forEach(function (m, i) {
+    const bp = moduleBlueprint(m);
+    const pts = modulePoints(m, c).slice(0, 6);
+    p("### 3." + (i + 1) + "  " + m);
+    p("");
+    p(bp.what + "该模块把相关操作集中在一个页面内完成，减少跨页面跳转与重复录入。");
+    p("");
+    p("在功能上，「" + m + "」覆盖" + pts.slice(0, 4).map(function (x) { return x[0]; }).join("、") + "等能力。" + pts.slice(0, 2).map(function (x) { return String(x[1]); }).join(""));
+    p("");
+    p(pts[2] ? pts.slice(2, 4).map(function (x) { return String(x[1]); }).join("") : bp.tip);
+    p("");
+    fig++;
+    p(figureLine(String(fig), "「" + m + "」" + bp.figure));
+    p("");
   });
-  L.push("## 二、趋势：三个正在发生的变化");
-  L.push("");
-  L.push("1. **从「系统记录」到「过程记录」**：过去系统只存结果，现在更关注过程——谁在什么时间做了什么判断，依据是什么。留痕本身成为协作基础设施。");
-  L.push("2. **从「功能齐全」到「路径最短」**：系统越堆越多，用户真正在意的是完成一件事要跳几次页面、填几次重复信息。");
-  L.push("3. **从「经验驱动」到「指标驱动」**：能用指标说清价值的工具才能持续获得预算，口径与基线因此变得比功能数量更重要。");
-  L.push("");
-  L.push("## 三、方法：四层框架");
-  L.push("");
-  L.push("| 层 | 要解决的问题 | 关键动作 |");
-  L.push("| --- | --- | --- |");
-  L.push("| 入口层 | 人在哪儿干活 | 把分散在各处的操作收敛到一个入口，减少跳转与重复录入 |");
-  L.push("| 流程层 | 一件事怎么走完 | 用固定流程约束关键节点，明确状态、责任人与超时规则 |");
-  L.push("| 数据层 | 结果怎么被看见 | 结构化存储 + 统一口径，保证统计可复算 |");
-  L.push("| 治理层 | 怎么持续变好 | 权限、日志、度量三件套，让改动可追溯、效果可评估 |");
-  L.push("");
-  L.push("四层不是并列的功能清单，而是依赖关系：入口不稳，流程跑不起来；流程不清，数据不可信；没有治理，前两层会随人员变动退化。");
-  L.push("");
-  L.push("## 四、能力地图");
-  L.push("");
-  L.push("围绕「" + c.title + "」要跑起来的能力，拆解如下：");
-  L.push("");
-  L.push("| 能力 | 覆盖内容 | 判断标准 |");
-  L.push("| --- | --- | --- |");
-  top.forEach(function (m) {
-    L.push("| " + m + " | " + manualSteps(m).what.replace(/。$/, "") + " | 该能力下核心操作可在 3 步内完成 |");
+
+  /* 4 典型应用场景 */
+  p("## 4  典型应用场景");
+  p("");
+  p("围绕" + users + "的日常工作，「" + c.title + "」可覆盖从日常办理、协同流转到管理决策的多类场景。以下为典型应用方式。");
+  p("");
+  scenes.forEach(function (s, i) {
+    p("### 4." + (i + 1) + "  " + s.name);
+    p("");
+    p(s.text);
+    p("");
   });
-  L.push("| 权限与留痕 | 按角色控制可见范围，关键操作留日志 | 任意变更可追溯到人、时间与内容 |");
-  L.push("| 度量 | 关键指标可看、可导出、口径统一 | 同一指标在报表与明细中一致 |");
-  L.push("");
-  L.push("## 五、落地路径：三个阶段的取舍");
-  L.push("");
-  L.push("| 阶段 | 周期 | 交付重点 | 成功标志 |");
-  L.push("| --- | --- | --- | --- |");
-  L.push("| 一 · 跑通 | 2–4 周 | 核心流程上线，先覆盖 " + (top[0] || "主流程") + " 与 " + (top[1] || "配套能力") + " | 有一批真实业务在系统里完成闭环 |");
-  L.push("| 二 · 规范 | 4–6 周 | 补齐权限、留痕与统计口径，沉淀操作规范 | 数据可用于周会汇报，争议能用记录说清 |");
-  L.push("| 三 · 提效 | 6–8 周 | 自动化提醒、批量处理、与周边系统对接 | 单件事耗时下降，人工汇总工作显著减少 |");
-  L.push("");
-  L.push("值得强调的是顺序：很多项目在第一阶段就追求「大而全」，结果流程没跑通，指标也无从谈起。先窄后宽，比一步到位更容易成功。");
-  L.push("");
-  L.push("## 六、如何衡量成效");
-  L.push("");
-  L.push("| 指标 | 定义 | 建议目标 |");
-  L.push("| --- | --- | --- |");
-  L.push("| 闭环率 | 在系统内完成全部环节的占比 | ≥ 90% |");
-  L.push("| 平均处理时长 | 从发起到结束的时长中位数 | 下降 30%（以首月为基线） |");
-  L.push("| 信息完整率 | 必填字段完整的记录占比 | ≥ 95% |");
-  L.push("| 返工率 | 因信息缺失被退回的比例 | 下降 50% |");
-  L.push("");
-  L.push("指标要在上线前采集基线，否则「提升了多少」只能靠感觉。基线缺失是这类项目最常见的遗憾。");
-  L.push("");
-  L.push("## 七、三个常见误区");
-  L.push("");
-  L.push("- **把工具当答案**：流程本身没想清楚，换系统只是把混乱搬了个地方。");
-  L.push("- **追求全量上线**：一次性替换所有旧习惯，阻力最大、反馈最慢，通常以回滚收场。");
-  L.push("- **忽略数据口径**：同一指标两套算法，越用越不信任，最后回到人工汇总。");
-  L.push("");
-  L.push("## 八、结语");
-  L.push("");
-  L.push("「" + c.title + "」的价值不在于功能多少，而在于让每一次协作都留下可复用的记录。" + (c.regulated ? "在合规与审计要求趋严的环境下，这种留痕能力还会从「体验改进」升级为「必要条件」。" : "当记录足够完整，管理动作就能从经验判断转向基于事实的讨论。"));
-  L.push("");
-  L.push("## 关于本白皮书");
-  L.push("");
-  L.push("本文基于「" + c.title + "」的需求背景与业务输入整理，示例数据仅用于说明方法。引用请注明来源，指标目标需结合组织实际基线调整。");
-  L.push("");
-  L.push("_更新于 " + day + "_");
-  L.push("");
   return L.join("\n");
 }
 
@@ -1479,9 +1692,10 @@ function buildMaterial(kind, c) {
 }
 
 function materialSummary(kind, c) {
-  if (kind === "manual") return "面向 " + c.users + " 的操作指南，覆盖 " + c.scope.length + " 个功能与常见问题";
-  if (kind === "features") return "共 " + c.scope.length + " 个模块的功能点与验收要点，含优先级与角色分工";
-  return "从问题、方法到落地路径与度量指标的完整论述";
+  const mods = materialModules(c);
+  if (kind === "manual") return "面向 " + c.users + " 的操作手册，覆盖 " + mods.slice(0, 3).join("、") + " 等 " + mods.length + " 个模块";
+  if (kind === "features") return "按产品模块归集的功能点与功能说明，共 " + mods.length + " 个模块";
+  return "定位、核心价值、产品架构、核心功能与典型应用场景";
 }
 
 function parseSourceAddr(v) {
@@ -1507,6 +1721,7 @@ export async function generate_materials(input, ctx) {
   const protoIds = Array.isArray(input && input.protoIds) ? input.protoIds.map(function (x) { return safeText(x, 40); }).filter(Boolean).slice(0, 8) : [];
 
   const docParts = [];
+  const hintModules = [];
   let docFirstTitle = "";
   for (let i = 0; i < docIds.length; i++) {
     try {
@@ -1515,7 +1730,9 @@ export async function generate_materials(input, ctx) {
       const f = rowFields(row);
       if (f && txt(f["标题"])) {
         if (!docFirstTitle) docFirstTitle = txt(f["标题"]);
-        docParts.push("【需求文档】" + txt(f["标题"]) + "\n目标：" + txt(f["一句话目标"]) + "\n模块：" + txt(f["模块清单"]).replace(/\|/g, "、") + "\n" + txt(f["文档内容"]).slice(0, 3000));
+        const modList = txt(f["模块清单"]).split("|").map(function (x) { return x.trim(); }).filter(Boolean);
+        modList.forEach(function (m) { if (hintModules.indexOf(m) < 0) hintModules.push(m); });
+        docParts.push("【需求文档】" + txt(f["标题"]) + "\n目标：" + txt(f["一句话目标"]) + "\n模块：" + modList.join("、") + "\n" + txt(f["文档内容"]).slice(0, 3000));
       }
     } catch (e) { /* 读取失败的文档跳过 */ }
   }
@@ -1528,7 +1745,7 @@ export async function generate_materials(input, ctx) {
       const f = rowFields(row);
       if (f && txt(f["名称"])) {
         if (!protoFirstTitle) protoFirstTitle = txt(f["名称"]).replace(/\s*·\s*原型\s*$/, "");
-        protoParts.push("【原型】" + txt(f["名称"]) + "\n页面模块：" + txt(f["页面清单"]).replace(/\|/g, "、") + "\n说明：" + txt(f["描述"]).slice(0, 400));
+        protoParts.push("【原型】" + txt(f["名称"]) + "\n页面模块：" + txt(f["页面清单"]).replace(/\|/g, "、") + "\n说明：" + splitProtoVersion(txt(f["描述"])).description.slice(0, 400));
       }
     } catch (e) { /* 读取失败的原型跳过 */ }
   }
@@ -1545,8 +1762,11 @@ export async function generate_materials(input, ctx) {
   });
   if (!kinds.length) return { items: [], error: "至少选择一种物料类型" };
 
-  const ctxInput = Object.assign({}, input, { sourceText: combined });
-  if (!safeText(ctxInput.title, 60) && (docFirstTitle || protoFirstTitle)) ctxInput.title = docFirstTitle || protoFirstTitle;
+  let baseTitle = docFirstTitle || protoFirstTitle || "";
+  if (!baseTitle && sourceTextRaw.trim().length >= 12) baseTitle = guessTitle(sourceTextRaw, splitClauses(sourceTextRaw));
+  if (!baseTitle) baseTitle = guessTitle(combined, splitClauses(combined));
+  const ctxInput = Object.assign({}, input, { sourceText: combined, hintModules: hintModules });
+  if (!safeText(ctxInput.title, 60)) ctxInput.title = baseTitle;
   const c = materialContext(ctxInput);
   const typeKeys = Array.isArray(input && input.sourceTypes) && input.sourceTypes.length
     ? input.sourceTypes

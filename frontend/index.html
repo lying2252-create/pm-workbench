@@ -664,6 +664,12 @@
           </div>
 
           <div class="group">
+            <label>版本号（可选，手动填写）</label>
+            <input class="input" id="proto-version" maxlength="20" placeholder="例：v1.0.0，不填则自动编号" />
+            <div style="font-size:10.5px;color:var(--muted)">可手动指定版本号（如 v1.2.0、v2.0），留空则按同名原型自动累加</div>
+          </div>
+
+          <div class="group">
             <label>视觉风格</label>
             <select class="input" id="proto-style">
               <option value="light">简约白（后台系统）</option>
@@ -757,15 +763,15 @@
             <div class="pick-list" id="mat-kinds">
               <button class="pick on" data-kind="manual">
                 <b>用户使用手册</b>
-                <span>给最终用户的操作指南：准备事项、5 分钟上手、逐功能步骤、FAQ</span>
+                <span>手册说明、界面与入口、功能章节、常见问题；步骤用 • 列表，界面入口用【】标注</span>
               </button>
               <button class="pick on" data-kind="features">
                 <b>功能清单</b>
-                <span>按模块拆功能点，带优先级、角色、验收要点，可直接进评审</span>
+                <span>单表呈现：产品模块、二级/三级模块、功能点、功能说明，不含优先级与验收</span>
               </button>
               <button class="pick on" data-kind="whitepaper">
                 <b>白皮书</b>
-                <span>问题拆解、方法框架、能力地图、落地路径与成效指标</span>
+                <span>产品定位、核心价值、产品架构、核心功能、典型应用场景，文字叙述配真实截图位</span>
               </button>
             </div>
           </div>
@@ -828,6 +834,7 @@
     <div class="modal-body">
       <div class="crow"><label>依据来源</label><div class="ctl"><div class="hint" id="pcf-sources" style="padding-top:8px;line-height:1.65"></div></div></div>
       <div class="crow"><label>原型名称</label><div class="ctl"><input class="input" id="pcf-name" /></div></div>
+      <div class="crow"><label>版本号</label><div class="ctl"><input class="input" id="pcf-version" maxlength="20" placeholder="例：v1.0.0，不填则自动编号" /></div></div>
       <div class="crow"><label>目标与内容</label><div class="ctl"><textarea class="input" id="pcf-goal" rows="4" placeholder="这份原型要表达什么目标、覆盖哪些关键内容"></textarea></div></div>
       <div class="crow"><label>页面模块</label><div class="ctl"><div class="chipset" id="pcf-modules"></div></div></div>
       <div class="hint">页面模块就是生成后左侧可切换的页面；点 × 删除，回车添加。</div>
@@ -1729,9 +1736,10 @@
       return;
     }
     items.forEach(function (p) {
+      var verLabel = p.version || (p.totalVer > 1 ? ('v' + p.ver) : '');
       var top = h('span', { class: 't' }, [
         h('span', { class: 'nm', text: p.name }),
-        p.totalVer > 1 ? h('span', { class: 'ver-badge', text: 'v' + p.ver }) : null
+        verLabel ? h('span', { class: 'ver-badge', text: verLabel }) : null
       ]);
       var meta = (p.source || '原型') + ' · ' + (p.pages || 0) + ' 页 · ' + p.createdAt;
       var item = h('button', { class: 'ver-item' + (p.id === S.protoId ? ' active' : '') }, [top, h('span', { class: 'm', text: meta })]);
@@ -1746,7 +1754,7 @@
       S.protoId = r.proto.id || id;
       S.protoHtml = r.proto.html;
       S.protoName = r.proto.name;
-      setPreview(r.proto.html, r.proto.name);
+      setPreview(r.proto.html, r.proto.name + (r.proto.version ? ' · ' + r.proto.version : ''));
       renderProtos();
       $('#proto-layout').classList.remove('show-versions');
       toast('已载入「' + r.proto.name + '」');
@@ -1839,6 +1847,7 @@
       protoBuf = { docId: docId, sourceLabels: labels, modules: mods };
       $('#pcf-sources').textContent = labels.join(' + ');
       $('#pcf-name').value = autoName;
+      $('#pcf-version').value = $('#proto-version').value.trim();
       $('#pcf-goal').value = points.join('\n');
       chipEditor($('#pcf-modules'), protoBuf.modules);
       $('#proto-confirm-mask').classList.add('open');
@@ -1861,8 +1870,10 @@
     var buf = protoBuf || {};
     var name = $('#pcf-name').value.trim();
     var goalTxt = $('#pcf-goal').value.trim();
+    var verTxt = $('#pcf-version').value.trim();
     var mods = (buf.modules || []).slice();
     if (!name) { toast('给原型起个名字'); return; }
+    if (verTxt && !/^[vV]?\d+(\.\d+){0,2}([-._][0-9A-Za-z]+)?$/.test(verTxt)) { toast('版本号格式建议如 v1.0.0 或 v2.0', true); return; }
     if (!mods.length) { toast('至少保留一个页面模块'); return; }
     btn.disabled = true;
     btn.textContent = '生成中…';
@@ -1874,14 +1885,16 @@
         modules: mods.slice(0, 8),
         description: ((goalTxt ? goalTxt + '\n' : '') + '依据：' + ((buf.sourceLabels || []).join(' + ') || '描述')).slice(0, 1900)
       };
+      if (verTxt) payload.version = verTxt;
       if (buf.docId) payload.docId = buf.docId;
       var r = await call('generate_prototype', payload);
       closeProtoConfirm();
       S.protoId = r.id || '';
       S.protoHtml = r.html;
       S.protoName = r.name;
-      setPreview(r.html, r.name);
-      toast('原型已生成，左侧已记录一个新版本');
+      setPreview(r.html, r.name + (r.version ? ' · ' + r.version : ''));
+      $('#proto-version').value = '';
+      toast('原型已生成' + (r.version ? '（' + r.version + '）' : '') + '，左侧已记录一个新版本');
       refreshProtos();
       renderFiles();
     } catch (e) {
@@ -2320,7 +2333,8 @@
         if (exist) ensure(fid, exist.title); else ensure(fid, pt.name);
       }
       var fo = ensure(fid, pt.name);
-      fo.files.push({ type: 'proto', id: pt.id, name: pt.name, meta: (pt.source || '原型') + ' · ' + (pt.pages || 0) + ' 页' + (pt.totalVer > 1 ? ' · v' + pt.ver : '') + ' · ' + (pt.createdAt || ''), at: pt.createdAt || '', obj: pt });
+      var ptVer = pt.version ? (' · ' + pt.version) : (pt.totalVer > 1 ? ' · v' + pt.ver : '');
+      fo.files.push({ type: 'proto', id: pt.id, name: pt.name, meta: (pt.source || '原型') + ' · ' + (pt.pages || 0) + ' 页' + ptVer + ' · ' + (pt.createdAt || ''), at: pt.createdAt || '', obj: pt });
       if (fileTime(pt.createdAt) > fileTime(fo.at)) fo.at = pt.createdAt || '';
     });
     (M.list || []).forEach(function (m) {
