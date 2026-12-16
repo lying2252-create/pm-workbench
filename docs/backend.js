@@ -1484,10 +1484,59 @@ function materialSummary(kind, c) {
   return "从问题、方法到落地路径与度量指标的完整论述";
 }
 
+function parseSourceAddr(v) {
+  const s = String(v || "");
+  if (!s) return {};
+  if (s.charAt(0) !== "{") return { url: s };
+  try {
+    const o = JSON.parse(s);
+    return o && typeof o === "object" ? o : { url: s };
+  } catch (e) {
+    return { url: s };
+  }
+}
+
+function protoFolderId(docId, protoId) {
+  return safeText(docId, 40) || safeText(protoId, 40);
+}
+
 export async function generate_materials(input, ctx) {
   const sourceTextRaw = safeText(input && input.sourceText, 9000);
   const requirement = safeText(input && input.requirement, 2000);
-  const combined = [requirement, sourceTextRaw].filter(Boolean).join("\n\n").trim();
+  const docIds = Array.isArray(input && input.docIds) ? input.docIds.map(function (x) { return safeText(x, 40); }).filter(Boolean).slice(0, 8) : [];
+  const protoIds = Array.isArray(input && input.protoIds) ? input.protoIds.map(function (x) { return safeText(x, 40); }).filter(Boolean).slice(0, 8) : [];
+
+  const docParts = [];
+  let docFirstTitle = "";
+  for (let i = 0; i < docIds.length; i++) {
+    try {
+      const r = await ctx.db.getRecord({ databaseId: DOCS_DB, recordId: docIds[i] });
+      const row = (r && r.result !== undefined) ? r.result : r;
+      const f = rowFields(row);
+      if (f && txt(f["标题"])) {
+        if (!docFirstTitle) docFirstTitle = txt(f["标题"]);
+        docParts.push("【需求文档】" + txt(f["标题"]) + "\n目标：" + txt(f["一句话目标"]) + "\n模块：" + txt(f["模块清单"]).replace(/\|/g, "、") + "\n" + txt(f["文档内容"]).slice(0, 3000));
+      }
+    } catch (e) { /* 读取失败的文档跳过 */ }
+  }
+  const protoParts = [];
+  let protoFirstTitle = "";
+  for (let i = 0; i < protoIds.length; i++) {
+    try {
+      const r = await ctx.db.getRecord({ databaseId: PROTOS_DB, recordId: protoIds[i] });
+      const row = (r && r.result !== undefined) ? r.result : r;
+      const f = rowFields(row);
+      if (f && txt(f["名称"])) {
+        if (!protoFirstTitle) protoFirstTitle = txt(f["名称"]).replace(/\s*·\s*原型\s*$/, "");
+        protoParts.push("【原型】" + txt(f["名称"]) + "\n页面模块：" + txt(f["页面清单"]).replace(/\|/g, "、") + "\n说明：" + txt(f["描述"]).slice(0, 400));
+      }
+    } catch (e) { /* 读取失败的原型跳过 */ }
+  }
+
+  const combined = [requirement, sourceTextRaw, docParts.join("\n\n"), protoParts.join("\n\n")]
+    .filter(Boolean)
+    .join("\n\n")
+    .trim();
   if (combined.length < 20) return { items: [], error: "素材与需求合计太短，至少输入 20 字以上" };
   const kindsIn = Array.isArray(input && input.kinds) ? input.kinds : [];
   const kinds = [];
@@ -1496,7 +1545,9 @@ export async function generate_materials(input, ctx) {
   });
   if (!kinds.length) return { items: [], error: "至少选择一种物料类型" };
 
-  const c = materialContext(Object.assign({}, input, { sourceText: combined }));
+  const ctxInput = Object.assign({}, input, { sourceText: combined });
+  if (!safeText(ctxInput.title, 60) && (docFirstTitle || protoFirstTitle)) ctxInput.title = docFirstTitle || protoFirstTitle;
+  const c = materialContext(ctxInput);
   const typeKeys = Array.isArray(input && input.sourceTypes) && input.sourceTypes.length
     ? input.sourceTypes
     : (input && input.sourceType ? [input.sourceType] : []);
@@ -1505,8 +1556,18 @@ export async function generate_materials(input, ctx) {
     const label = SOURCE_LABELS[safeText(k, 10)];
     if (label && sourceLabels.indexOf(label) < 0) sourceLabels.push(label);
   });
+  if (docIds.length && sourceLabels.indexOf("需求文档") < 0) sourceLabels.push("需求文档");
+  if (protoIds.length && !sourceLabels.length) sourceLabels.push("文本");
   const sourceKey = sourceLabels[0] || "文本";
   const sourceUrl = safeText(input && input.sourceUrl, 1000);
+
+  const folderId = safeText(input && input.folderId, 40) || docIds[0] || "";
+  const linkMeta = {};
+  if (sourceUrl) linkMeta.url = sourceUrl;
+  if (folderId) linkMeta.folderId = folderId;
+  if (docIds.length) linkMeta.docId = docIds[0];
+  if (protoIds.length) linkMeta.protoIds = protoIds;
+  const addrValue = (folderId || docIds.length || protoIds.length) ? JSON.stringify(linkMeta) : sourceUrl;
 
   const items = [];
   for (let i = 0; i < kinds.length; i++) {
@@ -1521,7 +1582,7 @@ export async function generate_materials(input, ctx) {
         "名称": { text: name },
         "类型": { select: meta.opt || meta.label },
         "来源": { select: sourceKey },
-        "来源地址": { text: sourceUrl },
+        "来源地址": { text: addrValue },
         "摘要": { text: summary },
         "内容": { text: markdown },
         "创建时间": { date: nowIso() },
@@ -1535,9 +1596,12 @@ export async function generate_materials(input, ctx) {
       summary: summary,
       markdown: markdown,
       createdAt: nowIso(),
+      folderId: folderId,
+      docId: docIds[0] || "",
+      protoIds: protoIds.slice(),
     });
   }
-  return { items: items, title: c.title, source: sourceKey };
+  return { items: items, title: c.title, source: sourceKey, folderId: folderId };
 }
 
 export async function list_materials(input, ctx) {
@@ -1553,11 +1617,16 @@ export async function list_materials(input, ctx) {
   }
   const items = rows.map(function (r) {
     const f = rowFields(r);
+    const meta = parseSourceAddr(txt(f["来源地址"]));
     return {
       id: rowId(r),
       name: txt(f["名称"]),
       kind: txt(f["类型"]),
       source: txt(f["来源"]),
+      sourceUrl: meta.url || "",
+      folderId: meta.folderId || "",
+      docId: meta.docId || "",
+      protoIds: Array.isArray(meta.protoIds) ? meta.protoIds : [],
       summary: txt(f["摘要"]),
       createdAt: dateText(f["创建时间"]),
     };
@@ -1573,12 +1642,17 @@ export async function get_material(input, ctx) {
   const row = (res && res.result !== undefined) ? res.result : res;
   const f = rowFields(row);
   if (!f || !txt(f["名称"])) return { material: null };
+  const meta = parseSourceAddr(txt(f["来源地址"]));
   return {
     material: {
       id: rowId(row) || id,
       name: txt(f["名称"]),
       kind: txt(f["类型"]),
       source: txt(f["来源"]),
+      sourceUrl: meta.url || "",
+      folderId: meta.folderId || "",
+      docId: meta.docId || "",
+      protoIds: Array.isArray(meta.protoIds) ? meta.protoIds : [],
       summary: txt(f["摘要"]),
       markdown: txt(f["内容"]),
       createdAt: dateText(f["创建时间"]),

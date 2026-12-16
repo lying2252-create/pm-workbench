@@ -449,7 +449,7 @@
     },
     {
       "name": "generate_materials",
-      "description": "根据链接、文件、需求文档（可多选）及用户统一需求，生成用户使用手册 / 功能清单 / 白皮书，可同时生成多份并保存",
+      "description": "根据链接、文件、需求文档、原型（可多选）及用户统一需求，生成用户使用手册 / 功能清单 / 白皮书，可同时生成多份并保存",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -501,6 +501,24 @@
           "requirement": {
             "type": "string",
             "description": "用户统一填写的要求说明，与素材一起作为生成依据"
+          },
+          "docIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "从文件库选择的需求文档 ID 列表，可多选"
+          },
+          "protoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "从文件库选择的原型 ID 列表，可多选"
+          },
+          "folderId": {
+            "type": "string",
+            "description": "归属文件夹（通常是需求文档 ID），便于文件库归集"
           }
         },
         "additionalProperties": false,

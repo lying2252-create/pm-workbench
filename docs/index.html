@@ -410,6 +410,59 @@
     .preview-stage{padding:10px}
     .md-body{padding:16px 16px 50px}
   }
+  /* ---------- 回复操作条 ---------- */
+  .msg-actions{display:flex;align-items:center;gap:7px;margin:1px 0 3px 35px;flex:0 0 auto}
+  .ma-btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:11.5px;cursor:pointer;transition:.14s;font-family:inherit}
+  .ma-btn:hover{border-color:#c9c7f6;color:var(--brand);background:#fbfbff}
+  .ma-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ma-btn.primary-soft{border-color:#c3c0f6;background:#f5f3ff;color:var(--brand);font-weight:600}
+  .ma-btn[disabled]{opacity:.55;cursor:not-allowed}
+  .share-wrap{position:relative}
+  .share-menu{position:absolute;left:0;top:30px;z-index:40;min-width:150px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 16px 36px -22px rgba(16,24,40,.5);padding:4px;display:none;flex-direction:column}
+  .share-menu.open{display:flex}
+  .share-menu button{border:0;background:transparent;text-align:left;padding:7px 10px;border-radius:7px;font-size:12px;color:var(--ink-2);cursor:pointer;white-space:nowrap;font-family:inherit}
+  .share-menu button:hover{background:#f5f7fb;color:var(--brand)}
+
+  /* ---------- 弹窗 ---------- */
+  .mask{position:fixed;inset:0;background:rgba(16,24,40,.34);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+  .mask.open{display:flex}
+  .modal{width:min(620px,100%);max-height:86vh;background:var(--surface);border-radius:14px;border:1px solid var(--line);box-shadow:0 30px 70px -30px rgba(16,24,40,.6);display:flex;flex-direction:column;overflow:hidden;font-family:inherit}
+  .modal-head{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink);flex:0 0 auto}
+  .modal-head .tag-mini{font-weight:500;color:#7c6ff0;font-size:11px}
+  .modal-head .x{margin-left:auto;border:0;background:transparent;font-size:17px;color:var(--muted);cursor:pointer;line-height:1;padding:0 2px}
+  .modal-body{padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .modal-foot{display:flex;gap:8px;padding:10px 16px 14px;justify-content:flex-end;border-top:1px solid var(--line);flex:0 0 auto}
+
+  /* ---------- 文件库 ---------- */
+  .files-body{flex:1;min-height:0;overflow:auto;padding:18px 22px 60px;display:flex;flex-direction:column;gap:14px;background:#fbfcfe}
+  .folder{border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden;flex:0 0 auto}
+  .folder-head{display:flex;align-items:center;gap:8px;padding:11px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink);flex-wrap:wrap}
+  .folder-head svg{width:16px;height:16px;stroke:var(--brand);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 16px}
+  .folder-head .m{font-weight:400;color:var(--muted);font-size:11px}
+  .folder-head .space{flex:1}
+  .folder-files{padding:6px 8px 8px;display:flex;flex-direction:column;gap:2px}
+  .file-row{display:flex;align-items:center;gap:10px;padding:8px 9px;border-radius:9px;transition:.12s;cursor:default;min-width:0}
+  .file-row.clickable{cursor:pointer}
+  .file-row:hover{background:#f7f8fc}
+  .file-row.sel{background:var(--brand-soft)}
+  .file-row:hover{background:#f7f8fc}
+  .file-row.sel:hover{background:var(--brand-soft)}
+  .file-cb{width:16px;height:16px;flex:0 0 16px;border:1.5px solid var(--line-strong);border-radius:4px;cursor:pointer;display:grid;place-items:center;background:#fff;transition:.12s}
+  .file-cb.on{background:var(--brand);border-color:var(--brand)}
+  .file-cb.on:after{content:'';width:8px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(0,-1px)}
+  .file-badge{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600;flex:none;white-space:nowrap}
+  .file-badge.prd{background:#eef2ff;color:#4338ca}
+  .file-badge.proto{background:#e8f7f0;color:#0f7a4d}
+  .file-badge.mat{background:#fff4e6;color:#b8791a}
+  .file-name{font-size:12.5px;color:var(--ink);font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+  .file-meta{font-size:10.5px;color:var(--muted);flex:none;white-space:nowrap}
+  .file-open{border:0;background:transparent;color:var(--brand);font-size:11.5px;cursor:pointer;padding:3px 7px;border-radius:6px;flex:none;font-family:inherit}
+  .file-open:hover{background:#eef0ff}
+  @media (max-width:640px){
+    .files-body{padding:14px 12px 40px}
+    .file-meta{display:none}
+    .msg-actions{margin-left:35px;flex-wrap:wrap}
+  }
 </style>
 </head>
 <body>
@@ -431,6 +484,10 @@
     <button class="nav-btn" data-view="material">
       <svg viewBox="0 0 24 24"><path d="M5 4h9l5 5v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v5h5"/><path d="M8 13h7M8 17h5"/></svg>
       <span>物料</span>
+    </button>
+    <button class="nav-btn" data-view="files">
+      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/></svg>
+      <span>文件库</span>
     </button>
     <div class="rail-foot"><span class="dot" id="conn-dot"></span><span id="conn-text">在线</span></div>
   </aside>
@@ -552,7 +609,7 @@
       <div class="view-head">
         <div class="view-title">
           <h2>原型生成</h2>
-          <p>从需求文档一键生成，或直接描述页面；每次生成都会留下一个版本，可随时回看对比</p>
+          <p>按需求文档、上传文件、链接或手动描述生成；生成前二次确认目标与页面模块，每次生成都会留下版本</p>
         </div>
         <div class="head-actions">
           <span id="proto-head-hint" style="font-size:11.5px;color:var(--muted)"></span>
@@ -575,33 +632,35 @@
 
         <div class="panel">
           <div class="group">
-            <label>生成方式</label>
-            <div class="seg" id="proto-source-seg">
-              <button data-source="doc" class="on">从需求文档</button>
-              <button data-source="free">自由描述</button>
-            </div>
-          </div>
-
-          <div class="group" id="group-doc">
-            <label>选择需求文档</label>
+            <label>需求文档（可选）</label>
             <select class="input" id="proto-doc"></select>
             <div id="proto-doc-meta" style="font-size:11.5px;color:var(--muted);line-height:1.6"></div>
           </div>
 
-          <div class="group" id="group-free" style="display:none">
-            <label>页面描述</label>
-            <textarea class="input" id="proto-desc" rows="5" placeholder="例：一个内部工单系统，包含工单列表、新建工单、详情、处理设置四个页面，风格偏专业冷静。"></textarea>
+          <div class="group">
+            <label>上传文件（可选，可多选）</label>
+            <div class="row-inline" style="align-items:center">
+              <label class="btn sm ghost" for="proto-file" style="cursor:pointer;white-space:nowrap;flex:none">上传文件</label>
+              <span class="hint" id="proto-file-hint" style="margin:0;flex:1;min-width:0">docx / pptx / txt / md / csv</span>
+            </div>
+            <input type="file" id="proto-file" accept=".txt,.md,.markdown,.csv,.docx,.pptx" multiple style="display:none" />
+            <div class="row-inline" id="proto-file-chips" style="flex-wrap:wrap;gap:6px"></div>
+          </div>
+
+          <div class="group">
+            <label>公网链接（可选）</label>
+            <input class="input" id="proto-url" placeholder="https:// 粘贴公告、竞品页或现有页面" />
+          </div>
+
+          <div class="group">
+            <label>手动输入（可选）</label>
+            <textarea class="input" id="proto-desc" rows="4" placeholder="描述要生成的原型目标、页面与关键内容，可与上面的文档、文件、链接叠加使用……"></textarea>
           </div>
 
           <div class="group">
             <label>原型名称</label>
             <input class="input" id="proto-name" placeholder="例：审批中心原型" />
             <div style="font-size:10.5px;color:var(--muted)">同名多次生成会累加成 v2、v3…，左侧按版本记录排列</div>
-          </div>
-
-          <div class="group">
-            <label>页面清单（回车添加）</label>
-            <div class="chipset" id="proto-modules"></div>
           </div>
 
           <div class="group">
@@ -613,7 +672,8 @@
             </select>
           </div>
 
-          <button class="btn primary" id="btn-gen-proto" style="height:38px">生成原型并预览</button>
+          <button class="btn primary" id="btn-gen-proto" style="height:38px">下一步：确认原型目标</button>
+          <div class="hint">先确认原型目标、页面模块与内容，确认后再生成并预览。</div>
         </div>
 
         <div class="preview">
@@ -666,6 +726,15 @@
           <div class="group">
             <label>公网链接（可选）</label>
             <input class="input" id="mat-url" placeholder="https:// 粘贴文章、公告、竞品页" />
+          </div>
+
+          <div class="group">
+            <label>选择需求文档 / 原型（可选）</label>
+            <div class="row-inline" style="align-items:center">
+              <button class="btn sm ghost" id="btn-mat-pick" type="button" style="white-space:nowrap;flex:none">从文件库选择</button>
+              <span class="hint" id="mat-pick-hint" style="margin:0;flex:1;min-width:0">勾选 PRD / 原型作为生成依据</span>
+            </div>
+            <div class="row-inline" id="mat-picked" style="flex-wrap:wrap;gap:6px;margin-top:2px"></div>
           </div>
 
           <div class="group">
@@ -735,8 +804,53 @@
       </div>
     </section>
 
+    <!-- ================= 文件库 ================= -->
+    <section class="view" id="view-files">
+      <div class="view-head">
+        <div class="view-title">
+          <h2>文件库</h2>
+          <p>PRD、原型与物料按需求自动归集到同一个文件夹；勾选 PRD / 原型后可在右上角一键生成物料</p>
+        </div>
+        <div class="head-actions">
+          <span class="hint" id="files-sel-hint">已选 0 项</span>
+          <button class="btn primary" id="btn-files-mat" disabled>生成物料</button>
+        </div>
+      </div>
+      <div class="files-body" id="files-body"></div>
+    </section>
+
   </main>
 </div>
+<!-- 原型目标确认 -->
+<div class="mask" id="proto-confirm-mask">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="原型目标确认">
+    <div class="modal-head">原型目标确认<span class="tag-mini">确认要生成的页面与内容</span><button class="x" id="pcf-close" type="button" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div class="crow"><label>依据来源</label><div class="ctl"><div class="hint" id="pcf-sources" style="padding-top:8px;line-height:1.65"></div></div></div>
+      <div class="crow"><label>原型名称</label><div class="ctl"><input class="input" id="pcf-name" /></div></div>
+      <div class="crow"><label>目标与内容</label><div class="ctl"><textarea class="input" id="pcf-goal" rows="4" placeholder="这份原型要表达什么目标、覆盖哪些关键内容"></textarea></div></div>
+      <div class="crow"><label>页面模块</label><div class="ctl"><div class="chipset" id="pcf-modules"></div></div></div>
+      <div class="hint">页面模块就是生成后左侧可切换的页面；点 × 删除，回车添加。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn sm ghost" id="pcf-back" type="button">返回修改</button>
+      <button class="btn sm primary" id="pcf-confirm" type="button">确认并生成原型</button>
+    </div>
+  </div>
+</div>
+
+<!-- 选择需求文档 / 原型 -->
+<div class="mask" id="mat-pick-mask">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="选择需求文档或原型">
+    <div class="modal-head">选择需求文档 / 原型<span class="tag-mini">勾选后作为物料生成依据</span><button class="x" id="mpk-close" type="button" aria-label="关闭">×</button></div>
+    <div class="modal-body" id="mpk-list"></div>
+    <div class="modal-foot">
+      <button class="btn sm ghost" id="mpk-cancel" type="button">取消</button>
+      <button class="btn sm primary" id="mpk-ok" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -831,7 +945,7 @@
     if (target) target.classList.add('active');
     var btns = document.querySelectorAll('.nav-btn');
     for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('active', btns[j].getAttribute('data-view') === name);
-    if (name === 'material') renderMatDocs();
+    if (name === 'files') renderFiles();
   }
   var navBtns = document.querySelectorAll('.nav-btn');
   for (var i = 0; i < navBtns.length; i++) {
@@ -1242,10 +1356,11 @@
           rawInput: state.rawInput
         });
         card.remove();
-        var doc = { id: r.docId, title: r.title, markdown: r.markdown, modules: r.modules || [], status: '已生成', updatedAt: r.updatedAt };
+        var doc = { id: r.docId, title: r.title, markdown: r.markdown, modules: r.modules || [], goal: state.goal, users: state.users, status: '已生成', updatedAt: r.updatedAt };
         S.currentDoc = doc;
         showDoc(doc);
-        pushMsg('assistant', '文档已生成：《' + r.title + '》。共 ' + (r.modules || []).length + ' 个功能模块，右侧可以看全文；点上方「生成网页原型」可以直接把它变成可点击原型。');
+        var doneRow = pushMsg('assistant', '文档已生成：《' + r.title + '》。共 ' + (r.modules || []).length + ' 个功能模块，右侧可以看全文；点下方「生成原型」可以直接把它变成可点击原型。');
+        attachDocActions(doneRow, doc);
         await call('save_message', {
           sessionId: S.sessionId,
           sessionTitle: S.sessionTitle || r.title,
@@ -1344,6 +1459,97 @@
     }
   });
 
+  /* --------- 复制 / 下载 / 回复操作条 --------- */
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      try {
+        var ta = h('textarea', { style: 'position:fixed;left:-9999px;top:0' });
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e2) { return false; }
+    }
+  }
+  function downloadMd(name, md) {
+    var url = URL.createObjectURL(new Blob([md || ''], { type: 'text/markdown;charset=utf-8' }));
+    var a = h('a', { href: url, download: (name || '文档') + '.md' });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+  // 回复下方的操作条：只保留「分享」和「生成原型」，不点赞不点踩
+  function attachDocActions(row, doc) {
+    if (!row) return;
+    var wrap = h('div', { class: 'msg-actions' });
+    var shareWrap = h('div', { class: 'share-wrap' });
+    var shareBtn = h('button', { class: 'ma-btn', type: 'button' });
+    shareBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/></svg>';
+    shareBtn.appendChild(document.createTextNode('分享'));
+    var menu = h('div', { class: 'share-menu' });
+    function addItem(label, fn) {
+      var b = h('button', { type: 'button', text: label });
+      b.addEventListener('click', async function (e) {
+        e.stopPropagation();
+        menu.classList.remove('open');
+        var res = await fn();
+        if (res === false) toast('操作失败，请重试', true);
+        else if (res) toast(res);
+      });
+      menu.appendChild(b);
+    }
+    addItem('复制分享文案', async function () {
+      var text = '【需求文档】' + (doc.title || '') + '\n目标：' + (doc.goal || '—') + '\n范围：' + (docModules(doc).join('、') || '—') + '\n\n' + (doc.markdown || '');
+      return (await copyText(text)) ? '分享文案已复制' : false;
+    });
+    addItem('复制文档链接', async function () {
+      var link = location.origin + location.pathname + '#doc=' + doc.id;
+      return (await copyText(link)) ? '文档链接已复制' : false;
+    });
+    addItem('下载 Markdown', async function () {
+      downloadMd(doc.title || '需求文档', doc.markdown || '');
+      return 'Markdown 已下载';
+    });
+    shareBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      menu.classList.toggle('open');
+    });
+    if (!window.__pmDocActionCloser) {
+      window.__pmDocActionCloser = true;
+      document.addEventListener('click', function () {
+        var ms = document.querySelectorAll('.share-menu.open');
+        for (var i = 0; i < ms.length; i++) ms[i].classList.remove('open');
+      });
+    }
+    shareWrap.appendChild(shareBtn);
+    shareWrap.appendChild(menu);
+    var protoBtn = h('button', { class: 'ma-btn primary-soft', type: 'button' });
+    protoBtn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 18v3M16 18v3M6 21h12"/></svg>';
+    protoBtn.appendChild(document.createTextNode('生成原型'));
+    protoBtn.addEventListener('click', function () { quickGenProto(doc, protoBtn); });
+    wrap.appendChild(shareWrap);
+    wrap.appendChild(protoBtn);
+    if (row.parentNode) row.parentNode.insertBefore(wrap, row.nextSibling);
+  }
+  async function openDocById(id) {
+    try {
+      var r = await call('get_doc', { id: id });
+      if (!r.doc) { toast('文档不存在', true); return; }
+      S.currentDoc = r.doc;
+      showDoc(r.doc);
+      switchView('doc');
+      $('#doc-preview').classList.add('open');
+    } catch (e) {
+      toast(e.message || '打开失败', true);
+    }
+  }
+
   /* --------- 文件上传解析 --------- */
   async function unzipEntry(buffer, matcher) {
     var bytes = new Uint8Array(buffer);
@@ -1433,40 +1639,80 @@
   });
 
   /* ================================ 原型 ================================ */
+  function docModules(doc) {
+    if (!doc) return [];
+    if (Array.isArray(doc.modules)) return doc.modules.filter(Boolean);
+    return String(doc.modules || '').split('|').filter(Boolean);
+  }
+  function protoFolderId(p) {
+    if (!p) return '';
+    return p.docId || p.id || '';
+  }
+
+  var P = { files: [], fetchedUrl: '', urlText: '', urlTitle: '' };
+
   function renderDocs() {
     var sel = $('#proto-doc');
     sel.textContent = '';
-    if (!S.docs.length) {
-      sel.appendChild(h('option', { value: '', text: '暂无需求文档' }));
-      return;
-    }
+    sel.appendChild(h('option', { value: '', text: '不使用需求文档' }));
     S.docs.forEach(function (d) {
       sel.appendChild(h('option', { value: d.id, text: d.title + ' · ' + d.updatedAt }));
     });
-    var target = S.currentDoc ? S.currentDoc.id : S.docs[0].id;
+    var target = S.currentDoc && S.currentDoc.id ? S.currentDoc.id : '';
     if (target) {
-      sel.value = target;
-      applyDoc(target);
+      for (var i = 0; i < S.docs.length; i++) if (S.docs[i].id === target) { sel.value = target; break; }
     }
+    if (!sel.value) sel.value = '';
+    applyDoc(sel.value);
   }
   function applyDoc(docId) {
     var doc = null;
     for (var i = 0; i < S.docs.length; i++) if (S.docs[i].id === docId) doc = S.docs[i];
     var meta = $('#proto-doc-meta');
-    if (!doc) { meta.textContent = ''; return; }
-    var mods = String(doc.modules || '').split('|').filter(Boolean);
+    if (!doc) {
+      meta.textContent = docId ? '' : '不选文档时，用下面的文件、链接或手动输入作为依据。';
+      return;
+    }
+    var mods = docModules(doc);
     meta.textContent = '目标：' + (doc.goal || '—') + '　|　模块 ' + mods.length + ' 个';
     if (!$('#proto-name').value.trim()) $('#proto-name').value = doc.title + ' · 原型';
-    if (!S.modules.length || S.modulesSource !== 'free') {
-      S.modules = mods.slice(0, 8);
-      chipEditor($('#proto-modules'), S.modules);
-      S.modulesSource = 'doc';
-    }
   }
   $('#proto-doc').addEventListener('change', function () {
     $('#proto-name').value = '';
-    S.modules = [];
     applyDoc(this.value);
+  });
+
+  function renderProtoFiles() {
+    var box = $('#proto-file-chips');
+    box.textContent = '';
+    P.files.forEach(function (f, idx) {
+      var chip = h('span', { class: 'file-chip' }, [document.createTextNode(f.name)]);
+      var x = h('button', { type: 'button', 'aria-label': '移除', text: '×' });
+      x.addEventListener('click', function () { P.files.splice(idx, 1); renderProtoFiles(); });
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    $('#proto-file-hint').textContent = P.files.length ? '已读取 ' + P.files.length + ' 个文件，可继续上传' : 'docx / pptx / txt / md / csv';
+  }
+  $('#proto-file').addEventListener('change', async function () {
+    var fs = Array.prototype.slice.call(this.files || []);
+    if (!fs.length) return;
+    var hint = $('#proto-file-hint');
+    var ok = 0;
+    for (var i = 0; i < fs.length; i++) {
+      hint.textContent = '正在解析「' + fs[i].name + '」（' + (i + 1) + '/' + fs.length + '）…';
+      try {
+        var text = await readAnyFile(fs[i]);
+        P.files.push({ name: fs[i].name, text: String(text || '').slice(0, 4000) });
+        if (!$('#proto-name').value.trim()) $('#proto-name').value = fs[i].name.replace(/\.[a-z0-9]+$/i, '') + ' · 原型';
+        ok++;
+      } catch (e) {
+        toast(fs[i].name + '：' + (e.message || '解析失败'), true);
+      }
+    }
+    this.value = '';
+    renderProtoFiles();
+    if (ok) toast('已读取 ' + ok + ' 个文件');
   });
 
   var verQuery = '';
@@ -1519,25 +1765,6 @@
     $('#proto-head-hint').textContent = '生成于 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   }
 
-  var sourceSeg = $('#proto-source-seg');
-  sourceSeg.addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    S.source = b.getAttribute('data-source');
-    Array.prototype.forEach.call(sourceSeg.children, function (x) { x.classList.toggle('on', x === b); });
-    $('#group-doc').style.display = S.source === 'doc' ? 'flex' : 'none';
-    $('#group-free').style.display = S.source === 'free' ? 'flex' : 'none';
-    if (S.source === 'free') {
-      S.modules = S.modules.length ? S.modules : ['概览', '列表管理', '详情', '配置'];
-      S.modulesSource = 'free';
-      chipEditor($('#proto-modules'), S.modules);
-      if (!$('#proto-name').value.trim()) $('#proto-name').value = '新页面原型';
-    } else {
-      S.modules = [];
-      applyDoc($('#proto-doc').value);
-    }
-  });
-
   var deviceSeg = $('#device-seg');
   deviceSeg.addEventListener('click', function (e) {
     var b = e.target.closest('button');
@@ -1546,51 +1773,156 @@
     $('#preview-stage').classList.toggle('mobile', b.getAttribute('data-device') === 'mobile');
   });
 
-  async function genProto() {
+  var protoBuf = null;
+  async function openProtoConfirm() {
     var btn = $('#btn-gen-proto');
     if (btn.disabled) return;
-    var name = $('#proto-name').value.trim();
+    var docId = $('#proto-doc').value;
+    var url = $('#proto-url').value.trim();
     var desc = $('#proto-desc').value.trim();
-    var docId = S.source === 'doc' ? $('#proto-doc').value : '';
-    if (S.source === 'doc' && !docId) { toast('先选一份需求文档'); return; }
-    if (S.source === 'free' && !desc && !S.modules.length) { toast('写一句页面描述，或添加页面清单'); return; }
-    if (!name) name = S.source === 'doc' ? (S.currentDoc && S.currentDoc.title ? S.currentDoc.title : '需求原型') : '自由原型';
+    if (!docId && !P.files.length && !url && !desc) { toast('先选需求文档、上传文件、贴链接或写点描述'); return; }
+    if (url && !/^https?:\/\//i.test(url)) { toast('链接需以 http:// 或 https:// 开头'); return; }
+    btn.disabled = true;
+    btn.textContent = '整理依据中…';
+    try {
+      var parts = [];
+      var labels = [];
+      var fullDoc = null;
+      var baseDoc = null;
+      if (docId) {
+        for (var i = 0; i < S.docs.length; i++) if (S.docs[i].id === docId) baseDoc = S.docs[i];
+        try { var gd = await call('get_doc', { id: docId }); fullDoc = gd.doc; } catch (e) { fullDoc = null; }
+        var dtitle = (fullDoc && fullDoc.title) || (baseDoc && baseDoc.title) || '需求文档';
+        labels.push('需求文档《' + dtitle + '》');
+        parts.push('需求文档：' + dtitle + '\n目标：' + ((fullDoc && fullDoc.goal) || (baseDoc && baseDoc.goal) || '') + '\n模块：' + ((fullDoc && fullDoc.modules ? fullDoc.modules : docModules(baseDoc)).join('、')) + '\n' + String((fullDoc && fullDoc.markdown) || '').slice(0, 2500));
+      }
+      if (P.files.length) {
+        labels.push('文件 ' + P.files.length + ' 个');
+        P.files.forEach(function (f) { parts.push('文件《' + f.name + '》\n' + f.text); });
+      }
+      if (url) {
+        if (P.fetchedUrl !== url || !P.urlText) {
+          var fr = await call('fetch_page', { url: url });
+          if (!fr.ok) throw new Error(fr.error || '链接抓取失败');
+          P.fetchedUrl = url;
+          P.urlText = fr.text || '';
+          P.urlTitle = fr.title || '';
+        }
+        labels.push('链接' + (P.urlTitle ? '《' + P.urlTitle + '》' : ''));
+        parts.push('链接内容：' + P.urlTitle + '\n' + P.urlText.slice(0, 2500));
+      }
+      if (desc) { labels.push('手动描述'); parts.push('手动输入：' + desc); }
+
+      var combined = parts.join('\n\n').slice(0, 5000);
+      var draft = {};
+      try {
+        var ar = await call('analyze_requirement', { text: combined });
+        draft = ar.draft || {};
+      } catch (e) { draft = {}; }
+
+      var mods = (draft.scope || []).filter(Boolean).slice(0, 8);
+      if (!mods.length) mods = docModules(fullDoc || baseDoc).slice(0, 8);
+      if (!mods.length) mods = ['概览', '列表管理', '详情', '配置'];
+      var nameBase = (fullDoc && fullDoc.title) || (baseDoc && baseDoc.title) || '';
+      if (!nameBase) {
+        if (desc) nameBase = desc.replace(/[，。；、,.;\s]+/g, ' ').trim().slice(0, 12);
+        else if (P.files.length) nameBase = P.files[0].name.replace(/\.[a-z0-9]+$/i, '');
+        else if (draft.title) nameBase = draft.title;
+      }
+      var autoName = $('#proto-name').value.trim() || ((nameBase || '新') + ' · 原型');
+      var points = [];
+      if (draft.goal) points.push('目标：' + draft.goal);
+      if (draft.users) points.push('目标用户：' + draft.users);
+      if (desc) points.push('补充描述：' + desc);
+      if (!points.length) points.push((baseDoc && baseDoc.goal ? '目标：' + baseDoc.goal : '按来源内容生成可点击原型，覆盖确认的页面模块。'));
+
+      protoBuf = { docId: docId, sourceLabels: labels, modules: mods };
+      $('#pcf-sources').textContent = labels.join(' + ');
+      $('#pcf-name').value = autoName;
+      $('#pcf-goal').value = points.join('\n');
+      chipEditor($('#pcf-modules'), protoBuf.modules);
+      $('#proto-confirm-mask').classList.add('open');
+    } catch (e) {
+      toast(e.message || '整理依据失败', true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '下一步：确认原型目标';
+    }
+  }
+  function closeProtoConfirm() { $('#proto-confirm-mask').classList.remove('open'); }
+  $('#btn-gen-proto').addEventListener('click', openProtoConfirm);
+  $('#pcf-close').addEventListener('click', closeProtoConfirm);
+  $('#pcf-back').addEventListener('click', closeProtoConfirm);
+  $('#proto-confirm-mask').addEventListener('click', function (e) { if (e.target === this) closeProtoConfirm(); });
+
+  $('#pcf-confirm').addEventListener('click', async function () {
+    var btn = $('#pcf-confirm');
+    if (btn.disabled) return;
+    var buf = protoBuf || {};
+    var name = $('#pcf-name').value.trim();
+    var goalTxt = $('#pcf-goal').value.trim();
+    var mods = (buf.modules || []).slice();
+    if (!name) { toast('给原型起个名字'); return; }
+    if (!mods.length) { toast('至少保留一个页面模块'); return; }
     btn.disabled = true;
     btn.textContent = '生成中…';
     try {
       var payload = {
         name: name,
-        source: S.source === 'doc' ? 'doc' : 'free',
+        source: buf.docId ? 'doc' : 'free',
         style: $('#proto-style').value,
-        modules: S.modules.slice(0, 8)
+        modules: mods.slice(0, 8),
+        description: ((goalTxt ? goalTxt + '\n' : '') + '依据：' + ((buf.sourceLabels || []).join(' + ') || '描述')).slice(0, 1900)
       };
-      if (S.source === 'doc') {
-        payload.docId = docId;
-        var doc = null;
-        for (var i = 0; i < S.docs.length; i++) if (S.docs[i].id === docId) doc = S.docs[i];
-        payload.description = doc ? (doc.goal || '') : '';
-      } else {
-        payload.description = desc;
-        if (!payload.modules.length) {
-          var guess = desc.split(/[，,。;；\n]/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length >= 2 && s.length <= 10; }).slice(0, 4);
-          payload.modules = guess.length ? guess : ['概览', '列表管理', '详情', '配置'];
-        }
-      }
+      if (buf.docId) payload.docId = buf.docId;
       var r = await call('generate_prototype', payload);
+      closeProtoConfirm();
       S.protoId = r.id || '';
       S.protoHtml = r.html;
       S.protoName = r.name;
       setPreview(r.html, r.name);
       toast('原型已生成，左侧已记录一个新版本');
       refreshProtos();
+      renderFiles();
     } catch (e) {
       toast(e.message || '生成失败', true);
     } finally {
       btn.disabled = false;
-      btn.textContent = '生成原型并预览';
+      btn.textContent = '确认并生成原型';
+    }
+  });
+
+  // 需求对话里点「生成原型」：直接用当前文档生成并跳到原型页预览
+  async function quickGenProto(doc, btn) {
+    if (!doc || !doc.id) { toast('先生成需求文档'); return; }
+    if (btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = '生成中…';
+    }
+    try {
+      var r = await call('generate_prototype', {
+        name: (doc.title || '需求') + ' · 原型',
+        source: 'doc',
+        docId: doc.id,
+        modules: docModules(doc).slice(0, 8),
+        style: 'light',
+        description: '目标：' + (doc.goal || '') + '\n依据：需求文档《' + (doc.title || '') + '》'
+      });
+      S.protoId = r.id || '';
+      S.protoHtml = r.html;
+      S.protoName = r.name;
+      setPreview(r.html, r.name);
+      refreshProtos();
+      renderFiles();
+      switchView('proto');
+      toast('原型已生成，左侧版本记录可回看');
+    } catch (e) {
+      toast(e.message || '生成失败', true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '生成原型'; }
     }
   }
-  $('#btn-gen-proto').addEventListener('click', genProto);
 
   $('#btn-open-proto').addEventListener('click', function () {
     if (!S.protoHtml) { toast('先生成一个原型'); return; }
@@ -1608,32 +1940,19 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   });
 
-  /* --------- 从文档模块跳到原型模块 --------- */
+  /* --------- 从文档模块跳到原型模块：带入文档与名称 --------- */
   $('#btn-goto-proto').addEventListener('click', function () {
     switchView('proto');
-    S.source = 'doc';
-    Array.prototype.forEach.call(sourceSeg.children, function (x) {
-      x.classList.toggle('on', x.getAttribute('data-source') === 'doc');
-    });
-    $('#group-doc').style.display = 'flex';
-    $('#group-free').style.display = 'none';
-    S.modules = [];
     if (S.currentDoc) {
-      S.docs.forEach(function (d) { if (d.id === S.currentDoc.id) d.modules = (S.currentDoc.modules || []).join('|'); });
-      if (!$('#proto-doc').querySelector('option[value="' + S.currentDoc.id + '"]')) {
-        var opt = h('option', { value: S.currentDoc.id, text: S.currentDoc.title });
-        $('#proto-doc').appendChild(opt);
-      }
+      S.docs.forEach(function (d) { if (d.id === S.currentDoc.id) d.modules = docModules(S.currentDoc).join('|'); });
+      renderDocs();
       $('#proto-doc').value = S.currentDoc.id;
       $('#proto-name').value = S.currentDoc.title + ' · 原型';
-      S.modules = (S.currentDoc.modules || []).slice(0, 8);
-      chipEditor($('#proto-modules'), S.modules);
-      S.modulesSource = 'doc';
-      $('#proto-doc-meta').textContent = '目标：' + (S.currentDoc.goal || '—') + '　|　模块 ' + S.modules.length + ' 个';
-      toast('已带入当前需求文档');
+      applyDoc(S.currentDoc.id);
+      toast('已带入当前需求文档，下一步确认原型目标');
     } else {
       renderDocs();
-      toast('选择一份需求文档后生成原型');
+      toast('选一份需求文档或补充文件 / 链接 / 描述，下一步确认原型目标');
     }
   });
 
@@ -1642,6 +1961,8 @@
     mode: 'multi',
     kinds: ['manual', 'features', 'whitepaper'],
     files: [],
+    docs: [],
+    protos: [],
     items: [],
     active: 0,
     list: [],
@@ -1747,17 +2068,94 @@
     body.scrollTop = 0;
   }
 
+  function renderMatPicked() {
+    var box = $('#mat-picked');
+    box.textContent = '';
+    M.docs.forEach(function (d, i) {
+      var chip = h('span', { class: 'file-chip' }, [document.createTextNode('PRD · ' + d.title)]);
+      var x = h('button', { type: 'button', 'aria-label': '移除', text: '×' });
+      x.addEventListener('click', function () { M.docs.splice(i, 1); renderMatPicked(); });
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    M.protos.forEach(function (pt, i) {
+      var chip = h('span', { class: 'file-chip' }, [document.createTextNode('原型 · ' + pt.name)]);
+      var x = h('button', { type: 'button', 'aria-label': '移除', text: '×' });
+      x.addEventListener('click', function () { M.protos.splice(i, 1); renderMatPicked(); });
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    var n = M.docs.length + M.protos.length;
+    $('#mat-pick-hint').textContent = n ? '已选 ' + n + ' 项，将作为生成依据' : '勾选 PRD / 原型作为生成依据';
+  }
+
+  var MPK = { docs: {}, protos: {} };
+  function renderMatPicker(docSet, protoSet) {
+    MPK = { docs: docSet, protos: protoSet };
+    var list = $('#mpk-list');
+    list.textContent = '';
+    function row(checked, badgeCls, badgeText, title, meta, onToggle) {
+      var r = h('div', { class: 'file-row clickable' + (checked ? ' sel' : '') });
+      r.appendChild(h('span', { class: 'file-cb' + (checked ? ' on' : '') }));
+      r.appendChild(h('span', { class: 'file-badge ' + badgeCls, text: badgeText }));
+      r.appendChild(h('span', { class: 'file-name', text: title }));
+      if (meta) r.appendChild(h('span', { class: 'file-meta', text: meta }));
+      r.addEventListener('click', onToggle);
+      return r;
+    }
+    list.appendChild(h('div', { class: 'hint', text: '需求文档（' + S.docs.length + '）' }));
+    if (!S.docs.length) list.appendChild(h('div', { class: 'hint', text: '还没有需求文档，先在「需求」里生成一份。' }));
+    S.docs.forEach(function (d) {
+      list.appendChild(row(!!docSet[d.id], 'prd', 'PRD', d.title, d.updatedAt, function () {
+        if (docSet[d.id]) delete docSet[d.id]; else docSet[d.id] = 1;
+        renderMatPicker(docSet, protoSet);
+      }));
+    });
+    list.appendChild(h('div', { class: 'hint', style: 'margin-top:6px', text: '原型（' + S.protos.length + '）' }));
+    if (!S.protos.length) list.appendChild(h('div', { class: 'hint', text: '还没有原型，先在「原型」里生成一个。' }));
+    S.protos.forEach(function (pt) {
+      list.appendChild(row(!!protoSet[pt.id], 'proto', '原型', pt.name, (pt.source || '原型') + ' · ' + pt.createdAt, function () {
+        if (protoSet[pt.id]) delete protoSet[pt.id]; else protoSet[pt.id] = 1;
+        renderMatPicker(docSet, protoSet);
+      }));
+    });
+  }
+  function openMatPicker() {
+    var docSet = {}, protoSet = {};
+    M.docs.forEach(function (d) { docSet[d.id] = 1; });
+    M.protos.forEach(function (pt) { protoSet[pt.id] = 1; });
+    renderMatPicker(docSet, protoSet);
+    $('#mat-pick-mask').classList.add('open');
+  }
+  function closeMatPicker() { $('#mat-pick-mask').classList.remove('open'); }
+  $('#btn-mat-pick').addEventListener('click', openMatPicker);
+  $('#mpk-close').addEventListener('click', closeMatPicker);
+  $('#mpk-cancel').addEventListener('click', closeMatPicker);
+  $('#mat-pick-mask').addEventListener('click', function (e) { if (e.target === this) closeMatPicker(); });
+  $('#mpk-ok').addEventListener('click', function () {
+    M.docs = S.docs.filter(function (d) { return MPK.docs[d.id]; }).map(function (d) { return { id: d.id, title: d.title }; });
+    M.protos = S.protos.filter(function (pt) { return MPK.protos[pt.id]; }).map(function (pt) { return { id: pt.id, name: pt.name, docId: pt.docId || '' }; });
+    closeMatPicker();
+    renderMatPicked();
+  });
+
   async function genMaterial() {
     if (M.busy) return;
     var text = $('#mat-text').value.trim();
     var req = $('#mat-req').value.trim();
-    if ((text + req).length < MAT_MIN_CHARS) { toast('素材和需求合计至少 ' + MAT_MIN_CHARS + ' 字'); return; }
+    var docIds = M.docs.map(function (d) { return d.id; });
+    var protoIds = M.protos.map(function (pt) { return pt.id; });
+    var effective = text.length + req.length + docIds.length * 400 + protoIds.length * 200;
+    if (effective < MAT_MIN_CHARS) { toast('素材、需求或所选文档内容太少，至少 ' + MAT_MIN_CHARS + ' 字/项'); return; }
     if (!M.kinds.length) { toast('至少选一种要生成的内容'); return; }
     var url = $('#mat-url').value.trim();
     var types = [];
     if (url) types.push('url');
     if (M.files.length) types.push('file');
+    if (docIds.length) types.push('doc');
+    if (!types.length && protoIds.length) types.push('text');
     if (!types.length) types.push('text');
+    var folderId = docIds[0] || (protoIds.length ? protoFolderId(M.protos[0]) : '');
     var btn = $('#btn-gen-material');
     M.busy = true;
     btn.disabled = true;
@@ -1770,7 +2168,10 @@
         requirement: req,
         sourceType: types[0],
         sourceTypes: types,
-        sourceUrl: url
+        sourceUrl: url,
+        docIds: docIds,
+        protoIds: protoIds,
+        folderId: folderId
       };
       var r = await call('generate_materials', payload);
       if (r.error) throw new Error(r.error);
@@ -1868,6 +2269,7 @@
       var r = await call('list_docs');
       S.docs = r.items || [];
       renderDocs();
+      renderFiles();
     } catch (e) { /* 静默 */ }
   }
   async function refreshProtos() {
@@ -1875,6 +2277,7 @@
       var r = await call('list_prototypes');
       S.protos = r.items || [];
       renderProtos();
+      renderFiles();
     } catch (e) { /* 静默 */ }
   }
   async function refreshMaterials() {
@@ -1882,8 +2285,167 @@
       var r = await call('list_materials');
       M.list = r.items || [];
       renderMatHist();
+      renderFiles();
     } catch (e) { /* 静默 */ }
   }
+
+  /* ================================ 文件库 ================================ */
+  var F = { sel: {} };
+  function keyOf(type, id) { return type + ':' + id; }
+  function fileTime(t) { return String(t || ''); }
+
+  function buildFolders() {
+    var map = {};
+    var order = [];
+    function ensure(fid, name) {
+      if (!map[fid]) {
+        map[fid] = { id: fid, name: name || '未命名文件夹', files: [], at: '' };
+        order.push(fid);
+      } else if (!map[fid].name && name) {
+        map[fid].name = name;
+      }
+      return map[fid];
+    }
+    (S.docs || []).forEach(function (d) {
+      var fo = ensure('doc:' + d.id, d.title);
+      fo.files.push({ type: 'prd', id: d.id, name: d.title, meta: 'PRD · 更新 ' + (d.updatedAt || ''), at: d.updatedAt || '', obj: d });
+      if (fileTime(d.updatedAt) > fileTime(fo.at)) fo.at = d.updatedAt || '';
+    });
+    (S.protos || []).forEach(function (pt) {
+      var fid = 'doc:' + (pt.docId || pt.id);
+      if (!map[fid] && pt.docId) {
+        // 关联的文档已不在列表里：仍用原型名兜底成独立文件夹
+        var exist = null;
+        for (var i = 0; i < (S.docs || []).length; i++) if (S.docs[i].id === pt.docId) exist = S.docs[i];
+        if (exist) ensure(fid, exist.title); else ensure(fid, pt.name);
+      }
+      var fo = ensure(fid, pt.name);
+      fo.files.push({ type: 'proto', id: pt.id, name: pt.name, meta: (pt.source || '原型') + ' · ' + (pt.pages || 0) + ' 页' + (pt.totalVer > 1 ? ' · v' + pt.ver : '') + ' · ' + (pt.createdAt || ''), at: pt.createdAt || '', obj: pt });
+      if (fileTime(pt.createdAt) > fileTime(fo.at)) fo.at = pt.createdAt || '';
+    });
+    (M.list || []).forEach(function (m) {
+      var linked = m.folderId && map['doc:' + m.folderId];
+      var fo;
+      if (linked) {
+        fo = linked;
+      } else {
+        fo = ensure('mat:' + m.id, m.name);
+      }
+      fo.files.push({ type: 'mat', id: m.id, name: m.name, meta: (m.kind || '物料') + ' · ' + (m.createdAt || ''), at: m.createdAt || '', obj: m });
+      if (fileTime(m.createdAt) > fileTime(fo.at)) fo.at = m.createdAt || '';
+    });
+    order.sort(function (a, b) { return fileTime(map[b].at).localeCompare(fileTime(map[a].at)); });
+    order.forEach(function (fid) {
+      var fo = map[fid];
+      var rank = { prd: 0, proto: 1, mat: 2 };
+      fo.files.sort(function (x, y) {
+        if (rank[x.type] !== rank[y.type]) return rank[x.type] - rank[y.type];
+        return fileTime(y.at).localeCompare(fileTime(x.at));
+      });
+    });
+    return order.map(function (fid) { return map[fid]; });
+  }
+
+  function updateFilesSel() {
+    var n = 0;
+    Object.keys(F.sel).forEach(function (k) { if (F.sel[k]) n++; });
+    $('#files-sel-hint').textContent = n ? '已选 ' + n + ' 项' : '已选 0 项';
+    var btn = $('#btn-files-mat');
+    btn.disabled = !n;
+    btn.textContent = n ? '生成物料（' + n + '）' : '生成物料';
+  }
+
+  function toggleFileSel(key, force) {
+    if (F.sel[key] && force !== true) delete F.sel[key];
+    else F.sel[key] = 1;
+    renderFiles();
+  }
+
+  async function renderFiles() {
+    var body = $('#files-body');
+    if (!body) return;
+    body.textContent = '';
+    // 清理已经不存在的选中项
+    var folders = buildFolders();
+    var exist = {};
+    folders.forEach(function (fo) { fo.files.forEach(function (f) { if (f.type !== 'mat') exist[keyOf(f.type, f.id)] = 1; }); });
+    Object.keys(F.sel).forEach(function (k) { if (!exist[k]) delete F.sel[k]; });
+    updateFilesSel();
+    if (!folders.length) {
+      body.appendChild(h('div', { class: 'empty' }, [
+        h('h3', { text: '文件库还是空的' }),
+        h('p', { text: '生成需求文档、原型或物料后，会自动按需求归集到同一个文件夹里。' })
+      ]));
+      return;
+    }
+    folders.forEach(function (fo) {
+      var prdN = 0, protoN = 0, matN = 0;
+      fo.files.forEach(function (f) { if (f.type === 'prd') prdN++; else if (f.type === 'proto') protoN++; else matN++; });
+      var selectable = fo.files.filter(function (f) { return f.type !== 'mat'; });
+      var selN = selectable.filter(function (f) { return F.sel[keyOf(f.type, f.id)]; }).length;
+      var icon = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+      var head = h('div', { class: 'folder-head' });
+      head.innerHTML = icon;
+      head.appendChild(h('span', { text: fo.name }));
+      head.appendChild(h('span', { class: 'm', text: 'PRD ' + prdN + ' · 原型 ' + protoN + ' · 物料 ' + matN + (fo.at ? ' · 更新 ' + fo.at.replace(/^\d{4}-\d{2}-\d{2}[ T]/, '').slice(0, 11) : '') }));
+      head.appendChild(h('span', { class: 'space' }));
+      if (selectable.length > 1) {
+        var allBtn = h('button', { class: 'file-open', type: 'button', text: selN === selectable.length ? '取消全选' : '全选 PRD / 原型' });
+        allBtn.addEventListener('click', function () {
+          var allOn = selN === selectable.length;
+          selectable.forEach(function (f) {
+            var k = keyOf(f.type, f.id);
+            if (allOn) delete F.sel[k]; else F.sel[k] = 1;
+          });
+          renderFiles();
+        });
+        head.appendChild(allBtn);
+      }
+      var filesBox = h('div', { class: 'folder-files' });
+      fo.files.forEach(function (f) {
+        var isSel = f.type !== 'mat' && !!F.sel[keyOf(f.type, f.id)];
+        var row = h('div', { class: 'file-row' + (isSel ? ' sel' : '') + (f.type !== 'mat' ? ' clickable' : '') });
+        if (f.type !== 'mat') {
+          var cb = h('span', { class: 'file-cb' + (isSel ? ' on' : ''), role: 'checkbox', 'aria-checked': isSel ? 'true' : 'false' });
+          cb.addEventListener('click', function (e) { e.stopPropagation(); toggleFileSel(keyOf(f.type, f.id)); });
+          row.appendChild(cb);
+        }
+        var cls = f.type === 'prd' ? 'prd' : (f.type === 'proto' ? 'proto' : 'mat');
+        var label = f.type === 'prd' ? 'PRD' : (f.type === 'proto' ? '原型' : '物料');
+        row.appendChild(h('span', { class: 'file-badge ' + cls, text: label }));
+        row.appendChild(h('span', { class: 'file-name', text: f.name }));
+        row.appendChild(h('span', { class: 'file-meta', text: f.meta }));
+        var open = h('button', { class: 'file-open', type: 'button', text: f.type === 'proto' ? '预览' : '打开' });
+        open.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (f.type === 'prd') openDocById(f.id);
+          else if (f.type === 'proto') { switchView('proto'); loadProto(f.id); }
+          else { switchView('material'); openMaterial(f.id); }
+        });
+        row.appendChild(open);
+        if (f.type !== 'mat') {
+          row.addEventListener('click', function () { toggleFileSel(keyOf(f.type, f.id)); });
+        }
+        filesBox.appendChild(row);
+      });
+      var card = h('div', { class: 'folder' }, [head, filesBox]);
+      body.appendChild(card);
+    });
+  }
+
+  $('#btn-files-mat').addEventListener('click', function () {
+    var docs = [], protos = [];
+    (S.docs || []).forEach(function (d) { if (F.sel[keyOf('prd', d.id)]) docs.push({ id: d.id, title: d.title }); });
+    (S.protos || []).forEach(function (pt) { if (F.sel[keyOf('proto', pt.id)]) protos.push({ id: pt.id, name: pt.name, docId: pt.docId || '' }); });
+    if (!docs.length && !protos.length) { toast('先勾选要作为依据的 PRD 或原型'); return; }
+    M.docs = docs;
+    M.protos = protos;
+    renderMatPicked();
+    F.sel = {};
+    renderFiles();
+    switchView('material');
+    toast('已带入 ' + (docs.length + protos.length) + ' 个文件，选择物料类型后生成');
+  });
 
   /* ================================ 启动 ================================ */
   async function boot() {
@@ -1909,13 +2471,16 @@
       renderSessions();
       renderDocs();
       renderProtos();
-      renderMatDocs();
+      renderMatPicked();
+      renderFiles();
       refreshMaterials();
       if (S.sessions.length) {
         openSession(S.sessions[0]);
       } else {
         newSession();
       }
+      var hd = /^#doc=([\w-]+)/.exec(location.hash || '');
+      if (hd) openDocById(hd[1]);
     } catch (e) {
       newSession();
       toast('初始化失败：' + (e.message || '请刷新重试'), true);
