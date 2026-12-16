@@ -1648,8 +1648,22 @@
     }
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
+  function docxUtf8(str) {
+    var s = String(str == null ? '' : str);
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+      else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+        var c2 = s.charCodeAt(++i);
+        var cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+        out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+      } else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+    }
+    return new Uint8Array(out);
+  }
   function docxZipStore(entries) {
-    var enc = new TextEncoder();
     var chunks = [];
     var central = [];
     var offset = 0;
@@ -1657,8 +1671,8 @@
     var dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
     var dosDate = (((now.getFullYear() - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
     entries.forEach(function (e) {
-      var nameBytes = enc.encode(e.name);
-      var data = enc.encode(e.data);
+      var nameBytes = docxUtf8(e.name);
+      var data = docxUtf8(e.data);
       var crc = docxCrc32(data);
       var loc = new Uint8Array(30 + nameBytes.length);
       var dv = new DataView(loc.buffer);
